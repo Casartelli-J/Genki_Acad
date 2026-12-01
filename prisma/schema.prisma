@@ -1,0 +1,441 @@
+// Gym SaaS - 18 entidades. Prisma ORM 7 / PostgreSQL.
+// Constraints adicionais: consulte constraints.sql.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrganizationType {
+  GYM
+  PERSONAL_TRAINER
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  INACTIVE
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  TRAINER
+  STUDENT
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  PAUSED
+  INACTIVE
+}
+
+enum MuscleGroup {
+  CHEST
+  BACK
+  SHOULDERS
+  BICEPS
+  TRICEPS
+  LEGS
+  CORE
+  FULL_BODY
+  OTHER
+}
+
+enum TrackingType {
+  REPS
+  TIME
+  DISTANCE
+}
+
+enum WorkoutVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELED
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELED
+}
+
+enum ExerciseLogStatus {
+  PENDING
+  COMPLETED
+  SKIPPED
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+// 01 - Identidade e autenticacao
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  sessions    AuthSession[]
+  memberships Membership[]
+
+  @@map("users")
+}
+
+model AuthSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  refreshTokenHash String    @unique
+  expiresAt        DateTime  @db.Timestamptz(3)
+  revokedAt        DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+// 02 - Organizacoes e permissoes
+model Organization {
+  id        String             @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String             @unique
+  type      OrganizationType
+  status    OrganizationStatus @default(ACTIVE)
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @db.Timestamptz(3)
+
+  memberships   Membership[]
+  roles         MembershipRole[]
+  enrollments   StudentEnrollment[]
+  trainerLinks  TrainerStudent[]
+  exercises     Exercise[]
+  workoutPlans  WorkoutPlan[]
+  versions      WorkoutPlanVersion[]
+  days          WorkoutDay[]
+  prescriptions WorkoutExercise[]
+  assignments   WorkoutAssignment[]
+  sessions      WorkoutSession[]
+  exerciseLogs  ExerciseLog[]
+  setLogs       SetLog[]
+  subscriptions Subscription[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id               String               @id @default(uuid()) @db.Uuid
+  userId           String               @db.Uuid
+  organizationId   String               @db.Uuid
+  status           MembershipStatus     @default(INVITED)
+  joinedAt         DateTime             @default(now()) @db.Timestamptz(3)
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  organization     Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  roles            MembershipRole[]
+  enrollment       StudentEnrollment?
+  trainerLinks     TrainerStudent[]
+  createdPlans     WorkoutPlan[]
+  createdVersions  WorkoutPlanVersion[]
+  assignedWorkouts WorkoutAssignment[]
+
+  @@unique([userId, organizationId])
+  @@unique([organizationId, id])
+  @@index([organizationId, status])
+  @@map("memberships")
+}
+
+model MembershipRole {
+  membershipId   String       @db.Uuid
+  organizationId String       @db.Uuid
+  role           Role
+  membership     Membership   @relation(fields: [organizationId, membershipId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([membershipId, role])
+  @@index([organizationId, role])
+  @@map("membership_roles")
+}
+
+// 03 - Alunos e professores
+model StudentEnrollment {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  membershipId   String              @unique @db.Uuid
+  birthDate      DateTime?           @db.Date
+  objective      String?
+  status         EnrollmentStatus    @default(ACTIVE)
+  enrolledAt     DateTime            @default(now()) @db.Timestamptz(3)
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  membership     Membership          @relation(fields: [organizationId, membershipId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  trainerLinks   TrainerStudent[]
+  assignments    WorkoutAssignment[]
+
+  @@unique([organizationId, membershipId])
+  @@unique([organizationId, id])
+  @@index([organizationId, status])
+  @@map("student_enrollments")
+}
+
+model TrainerStudent {
+  id                  String            @id @default(uuid()) @db.Uuid
+  organizationId      String            @db.Uuid
+  trainerMembershipId String            @db.Uuid
+  enrollmentId        String            @db.Uuid
+  assignedAt          DateTime          @default(now()) @db.Timestamptz(3)
+  endedAt             DateTime?         @db.Timestamptz(3)
+  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  trainer             Membership        @relation(fields: [organizationId, trainerMembershipId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  enrollment          StudentEnrollment @relation(fields: [organizationId, enrollmentId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([organizationId, trainerMembershipId, endedAt])
+  @@index([organizationId, enrollmentId, endedAt])
+  @@map("trainer_students")
+}
+
+// 04 - Prescricao de treinos
+model Exercise {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @db.Uuid
+  name           String
+  description    String?
+  muscleGroup    MuscleGroup
+  trackingType   TrackingType      @default(REPS)
+  videoUrl       String?
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  prescriptions  WorkoutExercise[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, isActive, name])
+  @@map("exercises")
+}
+
+model WorkoutPlan {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @db.Uuid
+  createdById    String               @db.Uuid
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @db.Timestamptz(3)
+  archivedAt     DateTime?            @db.Timestamptz(3)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy      Membership           @relation(fields: [organizationId, createdById], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  versions       WorkoutPlanVersion[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, createdById])
+  @@map("workout_plans")
+}
+
+model WorkoutPlanVersion {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @db.Uuid
+  workoutPlanId  String               @db.Uuid
+  createdById    String               @db.Uuid
+  version        Int
+  name           String
+  description    String?
+  status         WorkoutVersionStatus @default(DRAFT)
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+  publishedAt    DateTime?            @db.Timestamptz(3)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  workoutPlan    WorkoutPlan          @relation(fields: [organizationId, workoutPlanId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy      Membership           @relation(fields: [organizationId, createdById], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  days           WorkoutDay[]
+  assignments    WorkoutAssignment[]
+
+  @@unique([organizationId, id])
+  @@unique([workoutPlanId, version])
+  @@index([organizationId, createdById])
+  @@map("workout_plan_versions")
+}
+
+model WorkoutDay {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @db.Uuid
+  versionId      String             @db.Uuid
+  name           String
+  position       Int
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  version        WorkoutPlanVersion @relation(fields: [organizationId, versionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  exercises      WorkoutExercise[]
+  sessions       WorkoutSession[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, versionId, id])
+  @@unique([versionId, position])
+  @@map("workout_days")
+}
+
+model WorkoutExercise {
+  id                   String        @id @default(uuid()) @db.Uuid
+  organizationId       String        @db.Uuid
+  workoutDayId         String        @db.Uuid
+  exerciseId           String        @db.Uuid
+  exerciseNameSnapshot String
+  trackingTypeSnapshot TrackingType
+  position             Int
+  sets                 Int
+  minReps              Int?
+  maxReps              Int?
+  targetLoadKg         Decimal?      @db.Decimal(10, 3)
+  durationSeconds      Int?
+  targetDistanceMeters Decimal?      @db.Decimal(12, 3)
+  restSeconds          Int           @default(0)
+  notes                String?
+  organization         Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  workoutDay           WorkoutDay    @relation(fields: [organizationId, workoutDayId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  exercise             Exercise      @relation(fields: [organizationId, exerciseId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  logs                 ExerciseLog[]
+
+  @@unique([organizationId, workoutDayId, id])
+  @@unique([workoutDayId, position])
+  @@index([organizationId, exerciseId])
+  @@map("workout_exercises")
+}
+
+model WorkoutAssignment {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @db.Uuid
+  enrollmentId   String             @db.Uuid
+  versionId      String             @db.Uuid
+  assignedById   String             @db.Uuid
+  startDate      DateTime           @db.Date
+  endDate        DateTime?          @db.Date
+  status         AssignmentStatus   @default(ACTIVE)
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  enrollment     StudentEnrollment  @relation(fields: [organizationId, enrollmentId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  version        WorkoutPlanVersion @relation(fields: [organizationId, versionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignedBy     Membership         @relation(fields: [organizationId, assignedById], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  sessions       WorkoutSession[]
+
+  @@unique([organizationId, versionId, id])
+  @@index([organizationId, enrollmentId, status])
+  @@index([organizationId, versionId])
+  @@index([organizationId, assignedById])
+  @@map("workout_assignments")
+}
+
+// 05 - Execucao e historico
+model WorkoutSession {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @db.Uuid
+  assignmentId   String            @db.Uuid
+  versionId      String            @db.Uuid
+  workoutDayId   String            @db.Uuid
+  startedAt      DateTime          @default(now()) @db.Timestamptz(3)
+  finishedAt     DateTime?         @db.Timestamptz(3)
+  status         SessionStatus     @default(IN_PROGRESS)
+  notes          String?
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignment     WorkoutAssignment @relation(fields: [organizationId, versionId, assignmentId], references: [organizationId, versionId, id], onDelete: Restrict, onUpdate: Restrict)
+  workoutDay     WorkoutDay        @relation(fields: [organizationId, versionId, workoutDayId], references: [organizationId, versionId, id], onDelete: Restrict, onUpdate: Restrict)
+  exerciseLogs   ExerciseLog[]
+
+  @@unique([organizationId, workoutDayId, id])
+  @@index([organizationId, assignmentId, startedAt])
+  @@index([organizationId, versionId, workoutDayId])
+  @@map("workout_sessions")
+}
+
+model ExerciseLog {
+  id                String            @id @default(uuid()) @db.Uuid
+  organizationId    String            @db.Uuid
+  sessionId         String            @db.Uuid
+  workoutDayId      String            @db.Uuid
+  workoutExerciseId String            @db.Uuid
+  status            ExerciseLogStatus @default(PENDING)
+  notes             String?
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  session           WorkoutSession    @relation(fields: [organizationId, workoutDayId, sessionId], references: [organizationId, workoutDayId, id], onDelete: Restrict, onUpdate: Restrict)
+  workoutExercise   WorkoutExercise   @relation(fields: [organizationId, workoutDayId, workoutExerciseId], references: [organizationId, workoutDayId, id], onDelete: Restrict, onUpdate: Restrict)
+  sets              SetLog[]
+
+  @@unique([organizationId, id])
+  @@unique([sessionId, workoutExerciseId])
+  @@index([organizationId, workoutDayId, workoutExerciseId])
+  @@map("exercise_logs")
+}
+
+model SetLog {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @db.Uuid
+  exerciseLogId   String       @db.Uuid
+  setNumber       Int
+  repetitions     Int?
+  loadKg          Decimal?     @db.Decimal(10, 3)
+  durationSeconds Int?
+  distanceMeters  Decimal?     @db.Decimal(12, 3)
+  completed       Boolean      @default(false)
+  recordedAt      DateTime     @default(now()) @db.Timestamptz(3)
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  exerciseLog     ExerciseLog  @relation(fields: [organizationId, exerciseLogId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([exerciseLogId, setNumber])
+  @@index([organizationId, exerciseLogId])
+  @@map("set_logs")
+}
+
+// 06 - Comercial
+model SubscriptionPlan {
+  id              String          @id @default(uuid()) @db.Uuid
+  name            String
+  description     String?
+  priceCents      Int
+  currency        String          @default("BRL") @db.Char(3)
+  billingInterval BillingInterval
+  maxStudents     Int
+  maxTrainers     Int
+  isActive        Boolean         @default(true)
+  subscriptions   Subscription[]
+
+  @@map("subscription_plans")
+}
+
+model Subscription {
+  id                     String             @id @default(uuid()) @db.Uuid
+  organizationId         String             @db.Uuid
+  planId                 String             @db.Uuid
+  providerSubscriptionId String?            @unique
+  status                 SubscriptionStatus @default(TRIALING)
+  startedAt              DateTime           @default(now()) @db.Timestamptz(3)
+  currentPeriodEnd       DateTime           @db.Timestamptz(3)
+  canceledAt             DateTime?          @db.Timestamptz(3)
+  organization           Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plan                   SubscriptionPlan   @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([organizationId, status])
+  @@index([planId])
+  @@map("subscriptions")
+}
