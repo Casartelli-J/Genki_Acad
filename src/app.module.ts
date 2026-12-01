@@ -5,14 +5,12 @@ import { PrismaModule } from './database/prisma.module';
 
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
-
-import {
-  OrganizationsModule,
-} from './modules/organizations/organizations.module';
-
-import {
-  MembershipsModule,
-} from './modules/memberships/memberships.module';
+import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { MembershipsModule } from './modules/memberships/memberships.module';
+import { StudentsModule } from './modules/students/students.module';
+import { TrainersModule } from './modules/trainers/trainers.module';
+import { ExercisesModule } from './modules/exercises/exercises.module';
+import { WorkoutsModule } from './modules/workouts/workouts.module';
 
 @Module({
   imports: [
@@ -25,6 +23,10 @@ import {
     AuthModule,
     OrganizationsModule,
     MembershipsModule,
+    StudentsModule,
+    TrainersModule,
+    ExercisesModule,
+    WorkoutsModule,
   ],
 })
 export class AppModule {}
