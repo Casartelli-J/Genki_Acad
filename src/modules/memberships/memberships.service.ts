@@ -91,7 +91,9 @@ export class MembershipsService {
         tx,
       );
 
-      this.ensureManager(actor);
+      if (!actor.roles.includes(Role.OWNER) && !actor.roles.includes(Role.ADMIN)) {
+        if (!actor.roles.includes(Role.RECEPTIONIST) || dto.role !== Role.STUDENT) throw new ForbiddenException();
+      }
       this.ensureAssignableRole(dto.role);
 
       if (

@@ -41,6 +41,7 @@ export class StudentsService {
       tenant,
       Role.OWNER,
       Role.ADMIN,
+      Role.RECEPTIONIST,
       Role.TRAINER,
     );
 
@@ -84,7 +85,7 @@ export class StudentsService {
         actor,
         Role.OWNER,
         Role.ADMIN,
-        Role.TRAINER,
+        Role.RECEPTIONIST,
       );
 
       if (
@@ -300,7 +301,7 @@ export class StudentsService {
   private isManager(tenant: TenantContext): boolean {
     return (
       tenant.roles.includes(Role.OWNER) ||
-      tenant.roles.includes(Role.ADMIN)
+      tenant.roles.includes(Role.ADMIN) || tenant.roles.includes(Role.RECEPTIONIST)
     );
   }
 

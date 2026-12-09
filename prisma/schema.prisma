@@ -32,6 +32,7 @@ enum Role {
   ADMIN
   TRAINER
   STUDENT
+  RECEPTIONIST
 }
 
 enum EnrollmentStatus {
@@ -149,6 +150,16 @@ model Organization {
   exerciseLogs  ExerciseLog[]
   setLogs       SetLog[]
   subscriptions Subscription[]
+  gymPlans GymPlan[]
+  modalities Modality[]
+  contracts GymContract[]
+  invoices GymInvoice[]
+  expenses GymExpense[]
+  accessEvents AccessEvent[]
+  assessments PhysicalAssessment[]
+  classes GymClass[]
+  bookings ClassBooking[]
+  auditEvents AuditEvent[]
 
   @@map("organizations")
 }
@@ -167,6 +178,9 @@ model Membership {
   createdPlans     WorkoutPlan[]
   createdVersions  WorkoutPlanVersion[]
   assignedWorkouts WorkoutAssignment[]
+  classes GymClass[]
+  assessments PhysicalAssessment[]
+  auditEvents AuditEvent[]
 
   @@unique([userId, organizationId])
   @@unique([organizationId, id])
@@ -199,6 +213,11 @@ model StudentEnrollment {
   membership     Membership          @relation(fields: [organizationId, membershipId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
   trainerLinks   TrainerStudent[]
   assignments    WorkoutAssignment[]
+  contracts GymContract[]
+  invoices GymInvoice[]
+  accessEvents AccessEvent[]
+  assessments PhysicalAssessment[]
+  bookings ClassBooking[]
 
   @@unique([organizationId, membershipId])
   @@unique([organizationId, id])
@@ -438,4 +457,132 @@ model Subscription {
   @@index([organizationId, status])
   @@index([planId])
   @@map("subscriptions")
+}
+
+// 07 - Operação da academia (distinta da assinatura SaaS)
+model GymPlan {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  name String
+  priceCents Int
+  durationDays Int
+  isActive Boolean @default(true)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  contracts GymContract[]
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+}
+model Modality {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  name String
+  isActive Boolean @default(true)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  classes GymClass[]
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+}
+model GymContract {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  enrollmentId String @db.Uuid
+  planId String @db.Uuid
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  priceCents Int
+  canceledAt DateTime? @db.Timestamptz(3)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  enrollment StudentEnrollment @relation(fields: [organizationId, enrollmentId], references: [organizationId, id])
+  plan GymPlan @relation(fields: [organizationId, planId], references: [organizationId, id])
+  invoices GymInvoice[]
+  @@unique([organizationId, id])
+  @@index([organizationId, enrollmentId, endsAt])
+}
+model GymInvoice {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  enrollmentId String @db.Uuid
+  contractId String @db.Uuid
+  amountCents Int
+  dueAt DateTime @db.Timestamptz(3)
+  paidAt DateTime? @db.Timestamptz(3)
+  paymentMethod String?
+  refundedAt DateTime? @db.Timestamptz(3)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  enrollment StudentEnrollment @relation(fields: [organizationId, enrollmentId], references: [organizationId, id])
+  contract GymContract @relation(fields: [organizationId, contractId], references: [organizationId, id])
+  @@index([organizationId, enrollmentId, dueAt])
+}
+model GymExpense {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  description String
+  amountCents Int
+  occurredAt DateTime @default(now()) @db.Timestamptz(3)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  @@index([organizationId, occurredAt])
+}
+model AccessEvent {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  enrollmentId String @db.Uuid
+  kind String
+  allowed Boolean
+  reason String?
+  occurredAt DateTime @default(now()) @db.Timestamptz(3)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  enrollment StudentEnrollment @relation(fields: [organizationId, enrollmentId], references: [organizationId, id])
+  @@index([organizationId, enrollmentId, occurredAt])
+}
+model PhysicalAssessment {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  enrollmentId String @db.Uuid
+  trainerId String @db.Uuid
+  weightKg Float
+  heightCm Float
+  waistCm Float?
+  notes String?
+  assessedAt DateTime @default(now()) @db.Timestamptz(3)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  enrollment StudentEnrollment @relation(fields: [organizationId, enrollmentId], references: [organizationId, id])
+  trainer Membership @relation(fields: [organizationId, trainerId], references: [organizationId, id])
+  @@index([organizationId, enrollmentId, assessedAt])
+}
+model GymClass {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  modalityId String @db.Uuid
+  trainerId String @db.Uuid
+  startsAt DateTime @db.Timestamptz(3)
+  capacity Int
+  organization Organization @relation(fields: [organizationId], references: [id])
+  modality Modality @relation(fields: [organizationId, modalityId], references: [organizationId, id])
+  trainer Membership @relation(fields: [organizationId, trainerId], references: [organizationId, id])
+  bookings ClassBooking[]
+  @@unique([organizationId, id])
+  @@index([organizationId, startsAt])
+}
+model ClassBooking {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  classId String @db.Uuid
+  enrollmentId String @db.Uuid
+  attended Boolean @default(false)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  gymClass GymClass @relation(fields: [organizationId, classId], references: [organizationId, id])
+  enrollment StudentEnrollment @relation(fields: [organizationId, enrollmentId], references: [organizationId, id])
+  @@unique([classId, enrollmentId])
+  @@index([organizationId, enrollmentId])
+}
+model AuditEvent {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  actorId String @db.Uuid
+  action String
+  targetId String?
+  occurredAt DateTime @default(now()) @db.Timestamptz(3)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  actor Membership @relation(fields: [organizationId, actorId], references: [organizationId, id])
+  @@index([organizationId, occurredAt])
 }

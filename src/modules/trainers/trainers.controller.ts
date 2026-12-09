@@ -31,7 +31,7 @@ export class TrainersController {
   // LIST TRAINERS
 
   @Get()
-  @Roles(Role.OWNER, Role.ADMIN)
+  @Roles(Role.OWNER, Role.ADMIN, Role.RECEPTIONIST)
   async findAll(
     @CurrentTenant() tenant: TenantContext,
   ) {

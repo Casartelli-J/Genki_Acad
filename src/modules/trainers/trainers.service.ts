@@ -21,7 +21,7 @@ export class TrainersService {
   // FIND ALL
 
   async findAll(tenant: TenantContext) {
-    if (!this.isManager(tenant)) {
+    if (!this.isManager(tenant) && !tenant.roles.includes(Role.RECEPTIONIST)) {
       throw new ForbiddenException(
         'Insufficient permissions',
       );

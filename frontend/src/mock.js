@@ -1,6 +1,6 @@
 // Modo demonstração: simula a API dentro do navegador, sem backend e sem banco de dados.
 // Só é ativado quando VITE_MOCK=true (arquivo .env.local). Nada é salvo.
-if (import.meta.env.VITE_MOCK === 'true') {
+if (import.meta.env.DEV && import.meta.env.VITE_MOCK === 'true') {
     const base = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/$/, '');
     const realFetch = window.fetch.bind(window);
     const ORG = 'org-demo';
@@ -10,9 +10,10 @@ if (import.meta.env.VITE_MOCK === 'true') {
         aluno: { role: 'STUDENT', name: 'Aluno Demo' },
         professor: { role: 'TRAINER', name: 'Professor Demo' },
         personal: { role: 'TRAINER', name: 'Personal Demo' },
+        recepcao: { role: 'RECEPTIONIST', name: 'Recepção Demo' },
         admin: { role: 'OWNER', name: 'Administrador Demo' },
     };
-    const kindOf = (email = '') => /personal/i.test(email) ? 'personal' : /prof/i.test(email) ? 'professor' : /admin|dono|owner/i.test(email) ? 'admin' : 'aluno';
+    const kindOf = (email = '') => /recep/i.test(email) ? 'recepcao' : /personal/i.test(email) ? 'personal' : /prof/i.test(email) ? 'professor' : /admin|dono|owner/i.test(email) ? 'admin' : 'aluno';
 
     const STUDENTS = [
         { id: 'st-1', status: 'ACTIVE', enrolledAt: '2026-03-02', birthDate: '1998-05-14', objective: 'Hipertrofia', user: { name: 'Ana Souza', email: 'ana@exemplo.com' } },

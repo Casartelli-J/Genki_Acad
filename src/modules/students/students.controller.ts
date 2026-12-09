@@ -41,7 +41,7 @@ export class StudentsController {
   // LIST STUDENTS
 
   @Get()
-  @Roles(Role.OWNER, Role.ADMIN, Role.TRAINER)
+  @Roles(Role.OWNER, Role.ADMIN, Role.RECEPTIONIST, Role.TRAINER)
   async findAll(
     @CurrentTenant() tenant: TenantContext,
   ) {
@@ -64,6 +64,7 @@ export class StudentsController {
   @Roles(
     Role.OWNER,
     Role.ADMIN,
+    Role.RECEPTIONIST,
     Role.TRAINER,
     Role.STUDENT,
   )
@@ -80,7 +81,7 @@ export class StudentsController {
   // UPDATE STUDENT
 
   @Patch(':id')
-  @Roles(Role.OWNER, Role.ADMIN, Role.TRAINER)
+  @Roles(Role.OWNER, Role.ADMIN, Role.RECEPTIONIST)
   async update(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
@@ -96,7 +97,7 @@ export class StudentsController {
   // UPDATE STATUS
 
   @Patch(':id/status')
-  @Roles(Role.OWNER, Role.ADMIN)
+  @Roles(Role.OWNER, Role.ADMIN, Role.RECEPTIONIST)
   async updateStatus(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
@@ -115,6 +116,7 @@ export class StudentsController {
   @Roles(
     Role.OWNER,
     Role.ADMIN,
+    Role.RECEPTIONIST,
     Role.TRAINER,
     Role.STUDENT,
   )
@@ -131,7 +133,7 @@ export class StudentsController {
   // ASSIGN TRAINER
 
   @Post(':id/trainers')
-  @Roles(Role.OWNER, Role.ADMIN)
+  @Roles(Role.OWNER, Role.ADMIN, Role.RECEPTIONIST)
   async assignTrainer(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
@@ -147,7 +149,7 @@ export class StudentsController {
   // END TRAINER LINK
 
   @Delete(':id/trainers/:trainerId')
-  @Roles(Role.OWNER, Role.ADMIN)
+  @Roles(Role.OWNER, Role.ADMIN, Role.RECEPTIONIST)
   @HttpCode(HttpStatus.NO_CONTENT)
   async endTrainerLink(
     @CurrentTenant() tenant: TenantContext,

@@ -54,7 +54,7 @@ export class WorkoutsController {
   // FIND ALL
 
   @Get()
-  @Roles(Role.OWNER, Role.ADMIN, Role.TRAINER)
+  @Roles(Role.TRAINER)
   async findAll(
     @CurrentTenant() tenant: TenantContext,
   ) {
@@ -64,7 +64,7 @@ export class WorkoutsController {
   // FIND ONE
 
   @Get(':id')
-  @Roles(Role.OWNER, Role.ADMIN, Role.TRAINER)
+  @Roles(Role.TRAINER)
   async findOne(
     @CurrentTenant() tenant: TenantContext,
 

@@ -1,8 +1,94 @@
-import React from 'react';
-import { useAuth } from './auth.jsx';
-import { date } from './config.js';
-import { Title, Panel, Status, Pending, useData, DataState } from './components.jsx';
-
-function Account() { const a = useAuth(), s = useData(a.prefix + '/students/me'); return <><Title title="Minha conta" /><Panel title="Dados pessoais"><p className="line">Nome <span>{a.user.name}</span></p><p className="line">E-mail <span>{a.user.email}</span></p><DataState state={s}>{r => <><p className="line">Situação <Status v={r.status} /></p><p className="line">Nascimento <span>{date(r.birthDate)}</span></p><p className="line">Objetivo <span>{r.objective || '—'}</span></p></>}</DataState></Panel><Panel title="Plano e mensalidades"><Pending /></Panel><Panel title="Segurança"><Pending text="Alteração de senha e edição dos dados pessoais pelo aluno ainda não estão disponíveis." /></Panel></>; }
-
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "./auth.jsx";
+import { api } from "./api.js";
+import { date } from "./config.js";
+import {
+  Title,
+  Panel,
+  Status,
+  Field,
+  Form,
+  useData,
+  DataState,
+} from "./components.jsx";
+import { Contracts } from "./gym.jsx";
+function Account() {
+  const a = useAuth(),
+    s = useData(a.prefix + "/students/me"),
+    nav = useNavigate();
+  return (
+    <>
+      <Title title="Minha conta" />
+      <Panel title="Dados pessoais">
+        <p>E-mail: {a.user.email}</p>
+        <DataState state={s}>
+          {(r) => (
+            <>
+              <Status v={r.status} />
+              <Form
+                onSave={async (d) => {
+                  await api(a.prefix + "/gym/profile", "PATCH", d);
+                  await a.load();
+                  s.reload();
+                }}
+              >
+                <Field label="Nome" name="name" value={a.user.name} />
+                <Field
+                  label="Nascimento"
+                  name="birthDate"
+                  type="date"
+                  value={r.birthDate?.slice(0, 10)}
+                  required={false}
+                />
+                <Field
+                  label="Objetivo"
+                  name="objective"
+                  value={r.objective}
+                  required={false}
+                />
+              </Form>
+            </>
+          )}
+        </DataState>
+      </Panel>
+      <Contracts readOnly />
+      <Panel title="Alterar senha">
+        <Form
+          label="Alterar e entrar novamente"
+          onSave={async (d) => {
+            if (d.newPassword !== d.confirm)
+              throw new Error("As senhas não coincidem");
+            await api(a.prefix + "/gym/password", "POST", {
+              currentPassword: d.currentPassword,
+              newPassword: d.newPassword,
+            });
+            await a.signOut().catch(() => {});
+            nav("/login");
+          }}
+        >
+          <Field
+            label="Senha atual"
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+          />
+          <Field
+            label="Nova senha (mín. 15 caracteres)"
+            name="newPassword"
+            type="password"
+            minLength={15}
+            autoComplete="new-password"
+          />
+          <Field
+            label="Confirmar nova senha"
+            name="confirm"
+            type="password"
+            minLength={15}
+          />
+        </Form>
+      </Panel>
+    </>
+  );
+}
 export { Account };

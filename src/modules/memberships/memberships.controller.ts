@@ -58,7 +58,7 @@ export class MembershipsController {
 
   @Post('organizations/:organizationId/memberships')
   @UseGuards(TenantGuard, RolesGuard)
-  @Roles(Role.OWNER, Role.ADMIN)
+  @Roles(Role.OWNER, Role.ADMIN, Role.RECEPTIONIST)
   async create(
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: CreateMembershipDto,

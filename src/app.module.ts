@@ -11,6 +11,7 @@ import { StudentsModule } from './modules/students/students.module';
 import { TrainersModule } from './modules/trainers/trainers.module';
 import { ExercisesModule } from './modules/exercises/exercises.module';
 import { WorkoutsModule } from './modules/workouts/workouts.module';
+import { GymModule } from "./modules/gym/gym.module";
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { WorkoutsModule } from './modules/workouts/workouts.module';
     TrainersModule,
     ExercisesModule,
     WorkoutsModule,
+    GymModule,
   ],
 })
 export class AppModule {}
