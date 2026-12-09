@@ -1,0 +1,97 @@
+/* Home institucional do Genki (B2B). Estende style.css sem alterá-lo. */
+
+html { scroll-padding-top: 88px; }
+section[tabindex="-1"]:focus { outline: none; }
+
+/* Cabeçalho fixo */
+.site-header { position: sticky; top: 0; z-index: 50; background: var(--paper); border-bottom: 1px solid var(--line); }
+.site-header .public-nav { padding: 14px 28px; }
+.public-nav > .nav-links { display: flex; align-items: center; gap: 22px; flex-wrap: nowrap; font-size: 13px; }
+.nav-link { border: 0; background: none; padding: 6px 0; min-height: 0; color: var(--brown); }
+.nav-link:hover { background: none; text-decoration: underline; }
+.menu-toggle { display: none; }
+.disc { position: relative; }
+.disc-panel { position: absolute; top: calc(100% + 14px); left: -16px; min-width: 300px; background: var(--white); border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(52, 42, 34, .12); padding: 8px; display: flex; flex-direction: column; z-index: 60; }
+.disc-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; text-align: left; padding: 10px 12px; min-height: 0; width: 100%; color: var(--brown); }
+.disc-item:hover { background: #efe8dc; text-decoration: none; }
+.disc-item small { color: var(--muted); }
+.hours { margin: 8px 0 0; padding: 12px 12px 4px; border-top: 1px solid var(--line); font-size: 12px; }
+.hours div { margin-bottom: 8px; }
+.hours dt { font-weight: 700; color: var(--brown); }
+.hours dd { margin: 0; color: var(--muted); }
+
+/* Hero: seções com CTA */
+.hero .actions { gap: 10px; }
+
+/* Academias licenciadas */
+.wordmarks { list-style: none; margin: 28px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.wordmarks li { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 26px 12px; text-align: center; font-family: Georgia, serif; font-size: 19px; letter-spacing: 2px; color: var(--brown); }
+.wordmarks li:nth-child(3n+2) { font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 4px; text-transform: uppercase; }
+.wordmarks li:nth-child(3n) { font-style: italic; }
+
+/* Listas, cards e grades */
+.ticks { list-style: none; margin: 14px 0 0; padding: 0; }
+.ticks li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.soon .kanji, .soon h3, .soon li { color: var(--muted); }
+.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin-top: 28px; }
+.biz { display: block; width: 100%; border: 0; border-top: 1px solid #8b796a; background: none; text-align: left; padding: 20px 0; min-height: 0; }
+.biz:hover { background: #f0eadf; }
+.biz .go { display: block; margin-top: 8px; color: var(--accent); font-size: 12px; letter-spacing: 1px; }
+
+/* FAQ */
+.faq { margin-top: 28px; border-top: 1px solid #8b796a; }
+.faq-item { border-bottom: 1px solid var(--line); padding: 16px 0; }
+.faq-item summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; font-family: Georgia, serif; font-size: 18px; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; color: var(--accent); }
+.faq-item[open] summary::after { content: '−'; }
+.faq-item summary:focus-visible { outline: 2px solid var(--olive); outline-offset: 3px; }
+.faq-item p { margin: 12px 0 0; color: var(--muted); max-width: 720px; }
+
+/* Demonstração */
+.demo { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; padding: 65px 0 80px; }
+.demo-info h2 { font-size: 36px; }
+.demo-info p:not(.eyebrow) { color: var(--muted); max-width: 440px; }
+.contact-list { list-style: none; margin: 22px 0 0; padding: 0; max-width: 440px; }
+.contact-list li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.contact-list a { text-decoration: underline; }
+.demo-info .hours { padding-left: 0; max-width: 440px; border-top: 0; margin-top: 18px; }
+.demo-form { border-top: 3px solid var(--accent); padding-top: 22px; }
+.demo-form .field input, .demo-form .field select, .demo-form .field textarea { border: 0; border-bottom: 1px solid #b7a99a; padding: 12px 5px; }
+.demo-form .primary { width: 100%; margin-top: 8px; }
+.consent { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; color: var(--muted); margin: 14px 0; line-height: 1.5; }
+
+/* Rodapé */
+.site-footer > div { grid-template-columns: 1.2fr 1fr 1fr 1fr; }
+.site-footer ul { list-style: none; margin: 0; padding: 0; }
+.site-footer li { margin: 7px 0; }
+.site-footer .link-button { border: 0; padding: 0; min-height: 0; background: none; color: inherit; text-align: left; }
+.site-footer .link-button:hover, .site-footer a:hover { background: none; text-decoration: underline; }
+.site-footer .hours { padding-left: 0; border-top-color: #786453; }
+.site-footer .hours dt { color: #f0e5d5; }
+.site-footer .hours dd { color: #d6c5b5; }
+
+/* Botão flutuante do WhatsApp */
+.wa-float { position: fixed; right: 22px; bottom: 22px; z-index: 70; width: 56px; height: 56px; display: grid; place-items: center; background: var(--brown); color: var(--paper); border-radius: 50%; box-shadow: 0 6px 18px rgba(52, 42, 34, .28); transition: background .2s, transform .2s; }
+.wa-float:hover { background: var(--accent); text-decoration: none; transform: translateY(-2px); }
+.wa-float svg { width: 30px; height: 30px; }
+
+@media (max-width: 900px) {
+    .menu-toggle { display: inline-flex; margin-left: auto; }
+    .public-nav > .nav-links { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 14px; padding: 16px 28px 24px; background: var(--paper); border-bottom: 1px solid var(--line); max-height: calc(100vh - 64px); overflow-y: auto; }
+    .public-nav > .nav-links.open { display: flex; }
+    .disc-panel { position: static; box-shadow: none; margin-top: 8px; min-width: 0; }
+    .site-header .public-nav { flex-direction: row; align-items: center; flex-wrap: nowrap; }
+    .wordmarks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .demo { grid-template-columns: 1fr; gap: 36px; }
+    .site-footer > div { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 650px) {
+    .site-header .public-nav { padding: 12px 18px; }
+    .wordmarks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .four, .site-footer > div { grid-template-columns: 1fr; }
+    .demo-info h2 { font-size: 28px; }
+    .wa-float { right: 14px; bottom: 14px; }
+}
