@@ -84,6 +84,7 @@ function Workspace() {
             ))}
         </div>
       </Panel>
+      {a.roles.includes("PERSONAL_TRAINER") && <p><Link className="button primary" to="/personal/dashboard">Área do personal</Link></p>}
       <Panel title="Convites recebidos">
         <DataState state={inv}>
           {(rows) =>

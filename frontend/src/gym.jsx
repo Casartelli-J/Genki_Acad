@@ -1,3 +1,4 @@
+import {PersonalAdmin} from "./personal-admin.jsx";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "./api.js";
@@ -359,6 +360,7 @@ function Contracts({ studentId, readOnly = false }) {
           </button>
         )}
       </Title>
+      {receipt && !readOnly && !studentId && <PersonalAdmin billing />}
       {!readOnly && !studentId && (
         <Field
           label="Consultar aluno"
@@ -484,6 +486,7 @@ function Finance() {
           Matrículas por aluno
         </Link>
       </Title>
+      <PersonalAdmin billing />
       <DataState state={s}>
         {({ invoices, expenses }) => {
           const month = new Date().toISOString().slice(0, 7),
