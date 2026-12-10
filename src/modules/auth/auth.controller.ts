@@ -8,6 +8,7 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
+  UnauthorizedException,
 } from '@nestjs/common';
 
 import { AuthService } from './auth.service';
@@ -43,15 +44,13 @@ export class AuthController {
   }
 
   @Post('logout')
-  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
     @Req() request: AuthenticatedRequest,
   ) {
-    await this.authService.logout(
-      request.auth.sessionId,
-      request.auth.user.id,
-    );
+    const token = request.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    if (!token) throw new UnauthorizedException('Access token not provided');
+    await this.authService.revokeAccessToken(token);
   }
 
   @Get('me')

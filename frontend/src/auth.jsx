@@ -1,39 +1,51 @@
-import React, { useState, useEffect, useContext, createContext } from 'react';
-import { api, logout, hasSession, onExpired } from './api.js';
+import React, { useState, useEffect, useContext, createContext, useCallback } from 'react';
+import { api, logout, hasSession, onExpired, sessionVersion, retryLogout } from './api.js';
+import { defaultSpace } from './config.js';
 
 const Context = createContext(null), useAuth = () => useContext(Context);
 
 function AuthProvider({ children }) {
-    const [user, setUser] = useState(null), [orgs, setOrgs] = useState([]), [orgId, setOrgId] = useState(''), [loading, setLoading] = useState(hasSession()), [error, setError] = useState(null); async function load() {
-        setLoading(true); setError(null); try {
+    const [user, setUser] = useState(null), [orgs, setOrgs] = useState([]), [orgId, setOrgId] = useState(''), [loading, setLoading] = useState(hasSession()), [error, setError] = useState(null), [logoutError, setLogoutError] = useState(null);
+    const clear = useCallback(() => { setUser(null); setOrgs([]); setOrgId(''); setLoading(false); setError(null); }, []);
+    const signOut = useCallback(() => {
+        const request = logout();
+        clear();
+        return request.then(() => setLogoutError(null)).catch(e => { setLogoutError(e); throw e; });
+    }, [clear]);
+    const retrySignOut = useCallback(() => retryLogout().then(() => setLogoutError(null)).catch(setLogoutError), []);
+    async function load() {
+        const expected = sessionVersion();
+        setLoading(true); setError(null);
+        try {
             const u = await api('/auth/me');
             const o = await api('/organizations');
-            setUser(u);
-            setOrgs(o);
-            setOrgId(old => o.some(x => x.organization.id === old && x.organization.status === 'ACTIVE') ? old : o.find(x => x.organization.status === 'ACTIVE')?.organization.id || '');
-        }
-            catch (e) {
-                setError(e);
-                throw e;
-            }
-            finally {
-            setLoading(false);
-        }
-    } useEffect(() => {
-        onExpired(() => { setUser(null); setOrgs([]); setOrgId(''); }); if (hasSession())
-            load().catch(() => { });
-    }, []); const org = orgs.find(x => x.organization.id === orgId); return <Context.Provider value={{
-        user, org, orgs, setOrgId, loading, error, load, signOut: async () => {
-            try {
-                await logout();
-            }
-            finally {
-                setUser(null);
-                setOrgs([]);
-                setOrgId('');
-            }
-        }, prefix: org ? `/organizations/${org.organization.id}` : null, roles: org?.roles.map(r => r.role) || []
+            if (!hasSession() || expected !== sessionVersion()) throw new Error('Sessão encerrada.');
+            const active = o.filter(x => x.organization.status === 'ACTIVE');
+            setUser(u); setOrgs(o);
+            // Ordinary accounts use their active membership, not a tenant selector.
+            setOrgId(old => u.isPlatformAdmin && active.some(x => x.organization.id === old) ? old : active[0]?.organization.id || '');
+            const home = defaultSpace(active[0]?.roles.map(r => r.role) || []);
+            return u.isPlatformAdmin || !home ? '/painel' : `/${home}/dashboard`;
+        } catch (e) {
+            if (expected === sessionVersion()) setError(e);
+            throw e;
+        } finally { if (expected === sessionVersion()) setLoading(false); }
+    }
+    useEffect(() => {
+        onExpired(clear);
+        if (hasSession()) load().catch(() => {});
+        return () => onExpired(() => {});
+    }, [clear]);
+    const org = orgs.find(x => x.organization.id === orgId && x.organization.status === 'ACTIVE');
+    const roles = org?.roles.map(r => r.role) || [];
+    const isPlatformAdmin = user?.isPlatformAdmin === true;
+    const home = defaultSpace(roles);
+    const destination = isPlatformAdmin || !home ? '/painel' : `/${home}/dashboard`;
+    return <Context.Provider value={{
+        user, org, orgs, isPlatformAdmin, destination,
+        setOrgId: id => { if (isPlatformAdmin && orgs.some(x => x.organization.id === id && x.organization.status === 'ACTIVE')) setOrgId(id); },
+        loading, error, load, signOut, logoutError, retrySignOut,
+        prefix: org ? `/organizations/${org.organization.id}` : null, roles
     }}>{children}</Context.Provider>;
 }
-
 export { AuthProvider, useAuth };

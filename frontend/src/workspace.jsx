@@ -38,21 +38,22 @@ import {
 
 function Workspace() {
   const a = useAuth(),
-    inv = useData(a.user ? "/memberships/invitations" : null),
+    inv = useData(a.user && (a.isPlatformAdmin || !a.org) ? "/memberships/invitations" : null),
     nav = useNavigate(),
     [error, setError] = useState(null),
     [setup, setSetup] = useState(false);
   if (!a.user) return <Navigate to="/login" replace />;
+  if (!a.isPlatformAdmin && a.destination !== "/painel") return <Navigate to={a.destination} replace />;
   return (
     <main className="workspace">
       <Logo />
       <Title
-        title="Seu espaço"
-        sub={`Olá, ${a.user.name}. Escolha a unidade e o ambiente.`}
+        title={a.isPlatformAdmin ? "Administração da plataforma" : "Ativação de acesso"}
+        sub={a.isPlatformAdmin ? `Olá, ${a.user.name}. Escolha a unidade e o ambiente.` : `Olá, ${a.user.name}. Aceite seu convite para acessar a academia.`}
       />
       <button onClick={() => a.signOut().catch(setError)}>Sair</button>
       <ErrorBox error={error} />
-      <Panel title="Organizações">
+      {a.isPlatformAdmin && <Panel title="Organizações">
         <select
           value={a.org?.organization.id || ""}
           onChange={(e) => a.setOrgId(e.target.value)}
@@ -83,7 +84,7 @@ function Workspace() {
               </Link>
             ))}
         </div>
-      </Panel>
+      </Panel>}
       <Panel title="Convites recebidos">
         <DataState state={inv}>
           {(rows) =>
@@ -115,15 +116,7 @@ function Workspace() {
           }
         </DataState>
       </Panel>
-      {import.meta.env.DEV && (
-        <Panel title="Prévia de desenvolvimento">
-          <p>Visualize o layout da recepção sem acesso a dados reais.</p>
-          <Link className="button" to="/preview/recepcao/dashboard">
-            Prévia da recepção
-          </Link>
-        </Panel>
-      )}
-      <Panel title="Configuração inicial">
+      {a.isPlatformAdmin && <Panel title="Configuração inicial">
         <button onClick={() => setSetup(!setup)}>
           Criar organização (proprietário)
         </button>
@@ -144,7 +137,7 @@ function Workspace() {
             />
           </Form>
         )}
-      </Panel>
+      </Panel>}
     </main>
   );
 }
@@ -159,7 +152,7 @@ function Shell({ space }) {
   useEffect(() => setOpen(false), [loc.pathname]);
   if (!a.user) return <Navigate to="/login" replace />;
   if (!a.org || !spaces[space].some((r) => a.roles.includes(r)))
-    return <Navigate to="/painel" replace />;
+    return <Navigate to={a.destination} replace />;
   if (!menus[space].some((x) => x[1] === page))
     return <Navigate to={`/${space}/dashboard`} replace />;
   return (
@@ -183,14 +176,12 @@ function Shell({ space }) {
           ))}
         </nav>
         <div className="side-bottom">
-          <Link to="/painel">Trocar ambiente</Link>
+          {a.isPlatformAdmin && <Link to="/painel">Trocar instituição / ambiente</Link>}
           <button
-            onClick={() =>
-              a
-                .signOut()
-                .catch(() => {})
-                .finally(() => nav("/login"))
-            }
+            onClick={() => {
+              a.signOut().catch(() => {});
+              nav("/login", { replace: true });
+            }}
           >
             Sair
           </button>

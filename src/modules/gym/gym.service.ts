@@ -368,7 +368,7 @@ export class GymService {
           priceCents: price,
           invoices: {
             create: {
-              organizationId: t.organizationId,
+              // organizationId and contractId are inherited from the parent contract.
               enrollmentId: e.id,
               amountCents: price,
               dueAt: startsAt,
