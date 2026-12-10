@@ -996,3 +996,8 @@ td button {
 .finance-bars { display:grid; gap:1rem; }
 .content progress { width:100%; height:14px; accent-color:#305441; }
 .content details { margin:.7rem 0; }
+
+/* Public business signup uses the existing login layout. */
+.register .login-form { width: min(100%, 440px); }
+.register .register-cta { width: 100%; text-align: center; margin: 12px 0; }
+.register .login-form .muted { font-size: 13px; line-height: 1.5; }

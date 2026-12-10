@@ -9,7 +9,15 @@ const spaces = { admin: ['OWNER', 'ADMIN'], professor: ['TRAINER'], aluno: ['STU
 // Deterministic landing page for accounts with more than one assigned role.
 const defaultSpace = roles => ['admin', 'recepcao', 'professor', 'aluno'].find(space => spaces[space].some(r => roles.includes(r)));
 
-const publicPaths = new Set(['/', '/modalidades', '/planos', '/sobre', '/login', '/personal']);
+// Independent personal owners have both operational and training access.
+const membershipDestination = membership => {
+    const roles = membership?.roles.map(r => r.role) || [];
+    if (membership?.organization.type === 'PERSONAL_TRAINER' && roles.includes('OWNER') && roles.includes('TRAINER')) return '/personal/dashboard';
+    const home = defaultSpace(roles);
+    return home ? `/${home}/dashboard` : '/painel';
+};
+
+const publicPaths = new Set(['/', '/modalidades', '/planos', '/sobre', '/login', '/cadastro', '/personal']);
 const isPublicPath = pathname => publicPaths.has((pathname.replace(/\/+$/, '') || '/').toLowerCase());
 
 const statusName = { ACTIVE: 'Ativo', PAUSED: 'Pausado', INACTIVE: 'Inativo', INVITED: 'Convidado', DRAFT: 'Rascunho', PUBLISHED: 'Publicado', ARCHIVED: 'Arquivado' };
@@ -18,4 +26,4 @@ const date = v => v ? new Date(v).toLocaleDateString('pt-BR', { timeZone: 'UTC' 
 
 const person = r => r?.membership?.user || r?.user || {};
 
-export { roleName, menus, spaces, defaultSpace, isPublicPath, statusName, date, person };
+export { roleName, menus, spaces, defaultSpace, membershipDestination, isPublicPath, statusName, date, person };

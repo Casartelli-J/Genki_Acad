@@ -8,6 +8,8 @@ import {
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AuthRepository } from './auth.repository';
+import { RegistrationService } from './registration.service';
+import { RegistrationRepository } from './registration.repository';
 
 import { UsersModule } from '../users/users.module';
 import { PrismaModule } from '../../database/prisma.module';
@@ -57,6 +59,8 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
   providers: [
     AuthService,
     AuthRepository,
+    RegistrationService,
+    RegistrationRepository,
     JwtAuthGuard,
   ],
 

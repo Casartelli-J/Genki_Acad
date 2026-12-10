@@ -176,6 +176,10 @@ function Shell({ space }) {
           ))}
         </nav>
         <div className="side-bottom">
+          {a.org.organization.type === "PERSONAL_TRAINER" && a.roles.includes("OWNER") && a.roles.includes("TRAINER") && <>
+            <Link to="/personal/dashboard">Área do personal</Link>
+            {space === "admin" ? <Link to="/professor/dashboard">Área de treinamento</Link> : <Link to="/admin/dashboard">Gestão do meu negócio</Link>}
+          </>}
           {a.isPlatformAdmin && <Link to="/painel">Trocar instituição / ambiente</Link>}
           <button
             onClick={() => {

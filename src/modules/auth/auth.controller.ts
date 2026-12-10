@@ -4,6 +4,7 @@ import {
   Get,
   Post,
   Req,
+  Ip,
   Header,
   HttpCode,
   HttpStatus,
@@ -12,6 +13,8 @@ import {
 } from '@nestjs/common';
 
 import { AuthService } from './auth.service';
+import { RegistrationService } from './registration.service';
+import { RegisterBusinessDto } from './dto/register-business.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 
@@ -25,7 +28,14 @@ import type {
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
+    private readonly registrationService: RegistrationService,
   ) {}
+
+  @Post('register')
+  @Header('Cache-Control', 'no-store')
+  async register(@Body() dto: RegisterBusinessDto, @Ip() ip: string) {
+    return this.registrationService.register(dto, ip);
+  }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)

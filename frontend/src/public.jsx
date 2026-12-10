@@ -324,9 +324,7 @@ function SiteHeader({ pickType }) {
           <Link className="button" to="/login">
             Entrar
           </Link>
-          <a className="button primary" href="#/" onClick={go("demo")}>
-            Demo grátis
-          </a>
+          <Link className="button primary" to="/cadastro">Criar conta</Link>
         </div>
       </nav>
     </header>
@@ -743,7 +741,8 @@ function PublicPage({ page }) {
               sem complicação.
             </p>
             <div className="actions">
-              <a className="button primary" href="#/" onClick={go("demo")}>
+              <Link className="button primary" to="/cadastro">Criar minha conta</Link>
+              <a className="button" href="#/" onClick={go("demo")}>
                 Solicitar demonstração gratuita
               </a>
               <a className="button" href="#/" onClick={go("funcionalidades")}>
@@ -991,9 +990,10 @@ function Login() {
             )}
           </Form>
           <p className="login-note">
-            Primeiro acesso? Fale com a recepção da sua unidade. O perfil é
-            determinado pela API, não pela aba escolhida.
+            É aluno ou funcionário? Solicite seu acesso à sua academia.
+            O perfil é determinado pela API, não pela aba escolhida.
           </p>
+          <p className="login-note">Tem uma academia ou trabalha como personal independente? <Link to="/cadastro">Criar conta →</Link></p>
           <p className="login-note">
             <Link to="/personal">Sou personal trainer →</Link>
           </p>
