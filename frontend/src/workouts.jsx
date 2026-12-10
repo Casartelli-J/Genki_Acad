@@ -238,7 +238,7 @@ function Workouts() {
                         <td>{tracking[r.trackingType]}</td>
                         <td>{r.isActive ? "Ativo" : "Inativo"}</td>
                         <td>
-                          {a.roles.includes("TRAINER") && <><button
+                          <button
                             onClick={() => setModal({ kind: "exercise", r })}
                           >
                             Editar
@@ -258,7 +258,7 @@ function Workouts() {
                             }}
                           >
                             {r.isActive ? "Desativar" : "Ativar"}
-                          </button></>}
+                          </button>
                         </td>
                       </tr>
                     ))}

@@ -42,7 +42,7 @@ const activeTrainer = {
 
   roles: {
     some: {
-      role: { in: [Role.TRAINER, Role.PERSONAL_TRAINER] },
+      role: Role.TRAINER,
     },
   },
 } satisfies Prisma.MembershipWhereInput;

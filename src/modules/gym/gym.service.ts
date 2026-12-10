@@ -60,7 +60,6 @@ const requireRole = (allowed: boolean) => {
   if (!allowed) throw new ForbiddenException();
 };
 const trainer = (t: TenantContext) => t.roles.includes(Role.TRAINER);
-const coach = (t: TenantContext) => trainer(t) || t.roles.includes(Role.PERSONAL_TRAINER);
 const student = (t: TenantContext) => t.roles.includes(Role.STUDENT);
 @Injectable()
 export class GymService {
@@ -125,7 +124,7 @@ export class GymService {
       organizationId: t.organizationId,
       OR: [
         ...(student(t) ? [{ membershipId: t.membershipId }] : []),
-        ...(coach(t)
+        ...(trainer(t)
           ? [
               {
                 trainerLinks: {
@@ -166,7 +165,7 @@ export class GymService {
     v: unknown,
     status: "DRAFT" | "PUBLISHED",
   ) {
-    requireRole(coach(t));
+    requireRole(trainer(t));
     const r = await db.workoutPlanVersion.findFirst({
       where: {
         organizationId: t.organizationId,
@@ -178,74 +177,6 @@ export class GymService {
     });
     if (!r) throw new NotFoundException("Versão não encontrada");
     return r;
-  }
-  private personalWhere(t: TenantContext, membershipId?: string): Prisma.MembershipWhereInput {
-    return { organizationId: t.organizationId, ...(membershipId ? { id: membershipId } : {}), roles: { some: { role: Role.PERSONAL_TRAINER } } };
-  }
-  private credentialData(b: Body) {
-    const validUntil = date(b.validUntil);
-    const status = text(b.status, 20);
-    if (!["PENDING", "APPROVED", "REJECTED"].includes(status)) throw new BadRequestException("Situação inválida");
-    if (status === "APPROVED" && validUntil.toISOString().slice(0,10) < new Date().toISOString().slice(0,10)) throw new BadRequestException("Carteira vencida");
-    return { number: text(b.number, 60), issuer: text(b.issuer, 60), validUntil, status, phone: b.phone ? text(b.phone, 30) : null };
-  }
-  async registerPersonal(t: TenantContext, b: Body) {
-    requireRole(manager(t));
-    const name = text(b.name, 100), email = text(b.email, 254).toLowerCase(), password = b.password;
-    if (name.length < 2 || !isEmail(email) || typeof password !== "string" || password.length < 15 || password.length > 128) throw new BadRequestException("Nome, e-mail ou senha inválidos");
-    const credential = this.credentialData(b);
-    const passwordHash = await argon2.hash(password, {type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1});
-    return this.write(t, "personal.register", async tx => {
-      const user = await tx.user.create({data: {name, email, passwordHash}});
-      const m = await tx.membership.create({data: {organizationId: t.organizationId, userId: user.id, status: "ACTIVE"}});
-      await tx.membershipRole.create({data: {organizationId: t.organizationId, membershipId: m.id, role: Role.PERSONAL_TRAINER}});
-      await tx.personalCredential.create({data: {...credential, organizationId: t.organizationId, membershipId: m.id}});
-      return {id: m.id, name, email};
-    });
-  }
-  async updatePersonalCredential(t: TenantContext, key: string, b: Body) {
-    requireRole(manager(t));
-    const data = this.credentialData(b);
-    return this.write(t, "personal.credential", async tx => {
-      const m = await tx.membership.findFirst({where: this.personalWhere(t, id(key))});
-      if (!m) throw new NotFoundException("Personal não encontrado");
-      return tx.personalCredential.upsert({where:{membershipId: m.id}, create:{...data, organizationId: t.organizationId, membershipId: m.id}, update: data});
-    });
-  }
-  private async personalSummary(t: TenantContext, db: Prisma.TransactionClient, key: string) {
-    const m = await db.membership.findFirst({where:this.personalWhere(t, key), select:{id:true,status:true,user:{select:{name:true,email:true}},personalCredential:true,personalCharges:{orderBy:{month:"desc"}}}});
-    if (!m) throw new NotFoundException("Personal não encontrado");
-    const activeStudents = await db.studentEnrollment.count({where:{organizationId:t.organizationId,status:"ACTIVE",membership:{status:"ACTIVE",user:{isActive:true}},trainerLinks:{some:{organizationId:t.organizationId,trainerMembershipId:key,endedAt:null}}}});
-    const amountCents = activeStudents === 0 ? 0 : activeStudents <= 5 ? 16500 : activeStudents <= 10 ? 25000 : activeStudents <= 15 ? 37500 : 50000;
-    return {...m, activeStudents, amountCents};
-  }
-  async myPersonal(t: TenantContext) {
-    requireRole(t.roles.includes(Role.PERSONAL_TRAINER));
-    return this.personalSummary(t, this.db, t.membershipId);
-  }
-  async personals(t: TenantContext) {
-    requireRole(desk(t));
-    const rows = await this.db.membership.findMany({where:this.personalWhere(t),select:{id:true}});
-    return Promise.all(rows.map(r => this.personalSummary(t,this.db,r.id)));
-  }
-  async chargePersonal(t: TenantContext, key: string) {
-    requireRole(manager(t));
-    return this.write(t,"personal.charge",async tx => {
-      const p = await this.personalSummary(t,tx,id(key));
-      if (p.status !== "ACTIVE") throw new BadRequestException("Personal inativo");
-      const parts = new Intl.DateTimeFormat("en-CA", {timeZone:"America/Sao_Paulo", year:"numeric",month:"2-digit"}).formatToParts(new Date());
-      const month = `${parts.find(p=>p.type === "year")!.value}-${parts.find(p=>p.type === "month")!.value}`;
-      // Snapshot da quantidade e valor: alterações posteriores não alteram a cobrança emitida.
-      return tx.personalCharge.create({data:{organizationId:t.organizationId,membershipId:p.id,month,activeStudents:p.activeStudents,amountCents:p.amountCents}});
-    });
-  }
-  async payPersonal(t: TenantContext, key: string) {
-    requireRole(desk(t));
-    return this.write(t,"personal.pay",async tx => {
-      const result = await tx.personalCharge.updateMany({where:{id:id(key),organizationId:t.organizationId,paidAt:null},data:{paidAt:new Date()}});
-      if (!result.count) throw new ConflictException("Cobrança inexistente ou já paga");
-      return {id:key};
-    });
   }
   async registerStudent(t: TenantContext, b: Body) {
     requireRole(desk(t));
@@ -581,7 +512,7 @@ export class GymService {
     });
   }
   async assessments(t: TenantContext, key?: string) {
-    requireRole(coach(t) || student(t));
+    requireRole(trainer(t) || student(t));
     const e = key ? await this.enrollment(t, this.db, key) : undefined;
     return this.db.physicalAssessment.findMany({
       where: {
@@ -593,7 +524,7 @@ export class GymService {
     });
   }
   async assess(t: TenantContext, b: Body) {
-    requireRole(coach(t));
+    requireRole(trainer(t));
     return this.write(t, "assessment.create", async (tx) => {
       const e = await tx.studentEnrollment.findFirst({
         where: {
@@ -948,7 +879,7 @@ export class GymService {
     });
   }
   async assignments(t: TenantContext, key?: string) {
-    requireRole(coach(t) || student(t));
+    requireRole(trainer(t) || student(t));
     const e = key ? await this.enrollment(t, this.db, key) : undefined;
     return this.db.workoutAssignment.findMany({
       where: {
