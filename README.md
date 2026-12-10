@@ -60,3 +60,6 @@ A cobertura é inicial, não substitui validação E2E com um banco de testes. N
 ## Alterações de sessão e navegação
 
 Veja `ALTERACOES_SESSAO.md` para configurar a administração máxima e executar os testes de logout e navegação. Não há migration nova nesta etapa.
+
+## Cadastro público de academias e personal (V04)
+Veja [CADASTRO_PUBLICO.md](CADASTRO_PUBLICO.md) para fluxo, permissões e testes. Abra `/#/cadastro` no front-end. Não há nova migration.

@@ -4,7 +4,11 @@ import {
   IsString,
   IsNotEmpty,
   MaxLength,
+  IsIn,
+  IsOptional,
 } from 'class-validator';
+
+export type LoginProfile = 'TEAM' | 'STUDENT' | 'PERSONAL';
 
 export class LoginDto {
   @Transform(({ value }) =>
@@ -20,4 +24,9 @@ export class LoginDto {
   @IsNotEmpty()
   @MaxLength(128)
   password!: string;
+
+  // Optional for existing API clients; the website always sends a profile.
+  @IsOptional()
+  @IsIn(['TEAM', 'STUDENT', 'PERSONAL'])
+  profile?: LoginProfile;
 }

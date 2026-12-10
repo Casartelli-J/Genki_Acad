@@ -4,8 +4,9 @@ import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-d
 import { AuthProvider, useAuth } from './auth.jsx';
 import { spaces, isPublicPath } from './config.js';
 import { PublicPage, Login } from './public.jsx';
+import { Register } from './register.jsx';
 import { Workspace, Shell } from './workspace.jsx';
-import { PersonalLogin, PersonalShell } from './personal.jsx';
+import { PersonalShell } from './personal.jsx';
 import './style.css';
 
 function App() {
@@ -21,10 +22,11 @@ function App() {
         <Routes>
             <Route path="/" element={<PublicPage page="home" />} />
             {['modalidades', 'planos', 'sobre'].map(p => <Route key={p} path={'/' + p} element={<PublicPage page={p} />} />)}
+            <Route path="/cadastro" element={<Register />} />
             <Route path="/login" element={a.loading ? loading : <Login />} />
             <Route path="/painel" element={a.loading ? loading : <Workspace />} />
             {Object.keys(spaces).map(s => <Route key={s} path={`/${s}/:page?/:id?`} element={a.loading ? loading : <Shell space={s} />} />)}
-            <Route path="/personal" element={a.loading ? loading : <PersonalLogin />} />
+            <Route path="/personal" element={<Navigate to="/login?perfil=personal" replace />} />
             <Route path="/personal/:page?/:id?" element={a.loading ? loading : <PersonalShell />} />
             <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

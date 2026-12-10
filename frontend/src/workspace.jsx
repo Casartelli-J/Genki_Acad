@@ -151,7 +151,7 @@ function Shell({ space }) {
     [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [loc.pathname]);
   if (!a.user) return <Navigate to="/login" replace />;
-  if (!a.org || !spaces[space].some((r) => a.roles.includes(r)))
+  if ((a.profile === "STUDENT" && space !== "aluno") || !a.org || !spaces[space].some((r) => a.roles.includes(r)))
     return <Navigate to={a.destination} replace />;
   if (!menus[space].some((x) => x[1] === page))
     return <Navigate to={`/${space}/dashboard`} replace />;
@@ -176,6 +176,10 @@ function Shell({ space }) {
           ))}
         </nav>
         <div className="side-bottom">
+          {space !== "aluno" && a.org.organization.type === "PERSONAL_TRAINER" && a.roles.includes("OWNER") && a.roles.includes("TRAINER") && <>
+            <Link to="/personal/dashboard">Área do personal</Link>
+            {space === "admin" ? <Link to="/professor/dashboard">Área de treinamento</Link> : <Link to="/admin/dashboard">Gestão do meu negócio</Link>}
+          </>}
           {a.isPlatformAdmin && <Link to="/painel">Trocar instituição / ambiente</Link>}
           <button
             onClick={() => {
@@ -196,7 +200,7 @@ function Shell({ space }) {
           >
             ☰
           </button>
-          {["admin", "professor", "recepcao"].includes(space) ? (
+          {["professor", "recepcao"].includes(space) ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -211,7 +215,7 @@ function Shell({ space }) {
               />
             </form>
           ) : (
-            <span>{a.org.organization.name}</span>
+            <span>{space === "admin" ? "Administração" : a.org.organization.name}</span>
           )}
           <div className="top-right">
             {["admin", "recepcao"].includes(space) && (

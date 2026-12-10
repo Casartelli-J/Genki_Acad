@@ -9,7 +9,33 @@ const spaces = { admin: ['OWNER', 'ADMIN'], professor: ['TRAINER'], aluno: ['STU
 // Deterministic landing page for accounts with more than one assigned role.
 const defaultSpace = roles => ['admin', 'recepcao', 'professor', 'aluno'].find(space => spaces[space].some(r => roles.includes(r)));
 
-const publicPaths = new Set(['/', '/modalidades', '/planos', '/sobre', '/login', '/personal']);
+// Independent personal owners have both operational and training access.
+const membershipDestination = membership => {
+    const roles = membership?.roles.map(r => r.role) || [];
+    if (membership?.organization.type === 'PERSONAL_TRAINER' && roles.includes('OWNER') && roles.includes('TRAINER')) return '/personal/dashboard';
+    const home = defaultSpace(roles);
+    return home ? `/${home}/dashboard` : '/painel';
+};
+
+// The tab selects a legitimate membership; it never grants a new role.
+const profileMatches = (membership, profile) => {
+    const roles = membership?.roles?.map(r => r.role) || [];
+    const independent = membership?.organization?.type === 'PERSONAL_TRAINER' && roles.includes('OWNER') && roles.includes('TRAINER');
+    if (profile === 'STUDENT') return roles.includes('STUDENT');
+    if (profile === 'PERSONAL') return independent;
+    if (profile === 'TEAM') return !independent && ['OWNER', 'ADMIN', 'TRAINER', 'RECEPTIONIST'].some(r => roles.includes(r));
+    return !profile;
+};
+const profileDestination = (membership, profile) => {
+    if (!profile) return membershipDestination(membership);
+    if (!profileMatches(membership, profile)) return '/painel';
+    if (profile === 'STUDENT') return '/aluno/dashboard';
+    if (profile === 'PERSONAL') return '/personal/dashboard';
+    return membershipDestination(membership);
+};
+const selectLoginMembership = (memberships, profile) => memberships.find(m => m.organization.status === 'ACTIVE' && profileMatches(m, profile));
+
+const publicPaths = new Set(['/', '/modalidades', '/planos', '/sobre', '/login', '/cadastro', '/personal']);
 const isPublicPath = pathname => publicPaths.has((pathname.replace(/\/+$/, '') || '/').toLowerCase());
 
 const statusName = { ACTIVE: 'Ativo', PAUSED: 'Pausado', INACTIVE: 'Inativo', INVITED: 'Convidado', DRAFT: 'Rascunho', PUBLISHED: 'Publicado', ARCHIVED: 'Arquivado' };
@@ -18,4 +44,4 @@ const date = v => v ? new Date(v).toLocaleDateString('pt-BR', { timeZone: 'UTC' 
 
 const person = r => r?.membership?.user || r?.user || {};
 
-export { roleName, menus, spaces, defaultSpace, isPublicPath, statusName, date, person };
+export { roleName, menus, spaces, defaultSpace, membershipDestination, profileMatches, profileDestination, selectLoginMembership, isPublicPath, statusName, date, person };

@@ -13,6 +13,17 @@ export class AuthRepository {
     private readonly prisma: PrismaService,
   ) {}
 
+  async findLoginMemberships(userId: string) {
+    return this.prisma.membership.findMany({
+      where: {
+        userId,
+        status: { in: ['ACTIVE', 'INVITED'] },
+        organization: { status: 'ACTIVE' },
+      },
+      select: { roles: { select: { role: true } }, organization: { select: { type: true } } },
+    });
+  }
+
   async createSession(data: CreateSessionData) {
     return this.prisma.authSession.create({
       data,
