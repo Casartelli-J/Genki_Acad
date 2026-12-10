@@ -1,5 +1,6 @@
 import {
   Injectable,
+  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
 
@@ -11,6 +12,7 @@ import { UsersService } from '../users/users.service';
 import { AuthRepository } from './auth.repository';
 import { LoginDto } from './dto/login.dto';
 import { isPlatformAdmin } from './platform-admin';
+import { matchesLoginProfile } from './login-profile';
 
 import type {
   AccessTokenPayload,
@@ -52,6 +54,15 @@ export class AuthService {
       throw new UnauthorizedException(
         'Invalid credentials',
       );
+    }
+
+    // Validate the requested login tab only after verifying credentials, and
+    // before creating any session or issuing either token.
+    if (dto.profile && !(dto.profile === 'TEAM' && isPlatformAdmin(user.id))) {
+      const memberships = await this.authRepository.findLoginMemberships(user.id);
+      if (!memberships.some(m => matchesLoginProfile(m, dto.profile!))) {
+        throw new ForbiddenException('Esta conta não possui acesso pelo perfil selecionado. Escolha a aba correspondente à sua conta.');
+      }
     }
 
     const refreshToken = this.generateRefreshToken();

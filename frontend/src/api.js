@@ -8,6 +8,7 @@ try {
     persistent = !!localStorage.getItem('genki-session');
 } catch { tokens = null; }
 export const hasSession = () => !!tokens;
+export const getLoginProfile = () => tokens?.loginProfile || null;
 export const sessionVersion = () => version;
 export const onExpired = fn => { expired = fn; };
 export function saveSession(value, remember = persistent) {
@@ -35,7 +36,7 @@ async function refresh(expected) {
         pending = task;
         task.promise = raw('/auth/refresh', 'POST', { refreshToken: original.refreshToken }).then(t => {
             if (version !== expected || tokens !== original) throw sessionEnded();
-            saveSession(t);
+            saveSession({ ...t, loginProfile: original.loginProfile });
         }).catch(e => {
             if (version === expected && tokens === original && [400, 401, 403].includes(e.status)) {
                 version++; saveSession(null); expired();
@@ -80,15 +81,15 @@ export async function retryLogout() {
     });
     try { await revocationRequest; } finally { revocationRequest = null; }
 }
-export async function login(email, password, remember = false) {
+export async function login(email, password, remember = false, profile) {
     const expected = ++version;
-    const t = await api('/auth/login', 'POST', { email, password }, false);
+    const t = await api('/auth/login', 'POST', { email, password, ...(profile ? { profile } : {}) }, false);
     if (expected !== version) {
         pendingRevocations.add(t.accessToken);
         await retryLogout();
         throw sessionEnded();
     }
-    saveSession(t, remember);
+    saveSession({ ...t, loginProfile: profile }, remember);
 }
 export function logout() {
     const token = tokens?.accessToken;

@@ -14,7 +14,7 @@ export function Register() {
                 <h1>Conta criada!</h1>
                 <Notice>Seu ambiente <strong>{created.organization.name}</strong> está pronto para o primeiro acesso.</Notice>
                 <p>Entre com o e-mail e a senha que você acabou de cadastrar.</p>
-                <Link className="button primary register-cta" to="/login">Entrar no Genki</Link>
+                <Link className="button primary register-cta" to={type === 'PERSONAL_TRAINER' ? '/login?perfil=personal' : '/login?perfil=equipe'}>Entrar no Genki</Link>
             </> : <>
                 <p className="eyebrow">元気 · SEU NEGÓCIO</p>
                 <h1>Criar conta</h1>

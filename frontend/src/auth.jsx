@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext, createContext, useCallback } from 'react';
-import { api, logout, hasSession, onExpired, sessionVersion, retryLogout } from './api.js';
-import { membershipDestination } from './config.js';
+import { api, logout, hasSession, onExpired, sessionVersion, retryLogout, getLoginProfile } from './api.js';
+import { profileDestination, selectLoginMembership } from './config.js';
 
 const Context = createContext(null), useAuth = () => useContext(Context);
 
@@ -21,10 +21,13 @@ function AuthProvider({ children }) {
             const o = await api('/organizations');
             if (!hasSession() || expected !== sessionVersion()) throw new Error('Sessão encerrada.');
             const active = o.filter(x => x.organization.status === 'ACTIVE');
+            const profile = getLoginProfile();
+            const platform = u.isPlatformAdmin && (!profile || profile === 'TEAM');
+            const selected = selectLoginMembership(active, platform ? null : profile);
             setUser(u); setOrgs(o);
             // Ordinary accounts use their active membership, not a tenant selector.
-            setOrgId(old => u.isPlatformAdmin && active.some(x => x.organization.id === old) ? old : active[0]?.organization.id || '');
-            return u.isPlatformAdmin ? '/painel' : membershipDestination(active[0]);
+            setOrgId(old => platform && active.some(x => x.organization.id === old) ? old : selected?.organization.id || '');
+            return platform ? '/painel' : profileDestination(selected, profile);
         } catch (e) {
             if (expected === sessionVersion()) setError(e);
             throw e;
@@ -37,10 +40,11 @@ function AuthProvider({ children }) {
     }, [clear]);
     const org = orgs.find(x => x.organization.id === orgId && x.organization.status === 'ACTIVE');
     const roles = org?.roles.map(r => r.role) || [];
-    const isPlatformAdmin = user?.isPlatformAdmin === true;
-    const destination = isPlatformAdmin ? '/painel' : membershipDestination(org);
+    const profile = getLoginProfile();
+    const isPlatformAdmin = user?.isPlatformAdmin === true && (!profile || profile === 'TEAM');
+    const destination = isPlatformAdmin ? '/painel' : profileDestination(org, profile);
     return <Context.Provider value={{
-        user, org, orgs, isPlatformAdmin, destination,
+        user, org, orgs, isPlatformAdmin, destination, profile,
         setOrgId: id => { if (isPlatformAdmin && orgs.some(x => x.organization.id === id && x.organization.status === 'ACTIVE')) setOrgId(id); },
         loading, error, load, signOut, logoutError, retrySignOut,
         prefix: org ? `/organizations/${org.organization.id}` : null, roles

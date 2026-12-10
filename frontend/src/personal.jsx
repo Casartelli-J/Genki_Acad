@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { api, login } from './api.js';
+import { api } from './api.js';
 import { useAuth } from './auth.jsx';
 import { date, person } from './config.js';
-import { Logo, Title, Panel, ErrorBox, Pending, Status, Form, Field, useData, DataState } from './components.jsx';
+import { Logo, Title, Panel, ErrorBox, Pending, Status, useData, DataState } from './components.jsx';
 import { Workouts } from './workouts.jsx';
 
 /* ---------- Taxa por quantidade de alunos (valores provisórios, a rever) ---------- */
@@ -43,14 +43,6 @@ function useOptional(path) {
     return s;
 }
 
-/* ---------- Login do personal ---------- */
-
-function PersonalLogin() {
-    const a = useAuth(), nav = useNavigate(), [forgot, setForgot] = useState(false);
-    if (a.user) return <Navigate to={a.destination} replace />;
-    return <main className="login"><aside><Logo /><div className="big-kanji">元<br />気</div><div>Movimento é vida.<br /><small>© Genki</small></div></aside><section><div className="login-form"><h1>Área do personal</h1><p>Acesse seus alunos, treinos e carteira.</p><ErrorBox error={a.error} /><Form label="Entrar" onSave={async (d) => { await login(d.email, d.password); const destination = await a.load(); nav(destination, { replace: true }); }}><Field label="E-MAIL" name="email" type="email" autoComplete="username" placeholder="nome@exemplo.com" /><Field label="SENHA" name="password" type="password" autoComplete="current-password" /><div className="login-options"><button type="button" className="text-button" onClick={() => setForgot(!forgot)}>Esqueci a senha</button></div>{forgot && <Pending text="A recuperação de senha ainda não está disponível. Procure a administração da academia." />}</Form><p className="login-note">Personal independente? <Link to="/cadastro">Crie sua conta</Link>. Se você trabalha em uma academia, solicite seu acesso à administração.</p><p className="login-note"><Link to="/login">É aluno ou equipe? Entrar aqui</Link></p><Link to="/">← Voltar ao site</Link></div></section></main>;
-}
-
 /* ---------- Estrutura da área ---------- */
 
 const MENU = [['Dashboard', 'dashboard'], ['Meus alunos', 'alunos'], ['Fichas de treinamento', 'treinos'], ['Minha carteira', 'carteira'], ['Taxa e cobrança', 'taxa']];
@@ -60,10 +52,10 @@ function PersonalShell() {
     const mine = a.orgs.filter(o => o.organization.status === 'ACTIVE' && o.roles.some(r => r.role === 'TRAINER'));
     const current = a.org?.organization.id;
     useEffect(() => setOpen(false), [loc.pathname]);
-    if (!a.user) return <Navigate to="/personal" replace />;
-    if (!a.roles.includes('TRAINER')) return <Navigate to={a.destination} replace />;
+    if (!a.user) return <Navigate to="/login?perfil=personal" replace />;
+    if (a.profile === 'STUDENT' || !a.roles.includes('TRAINER')) return <Navigate to={a.destination} replace />;
     if (!MENU.some(x => x[1] === page)) return <Navigate to="/personal/dashboard" replace />;
-    return <div className="shell"><aside className={'sidebar ' + (open ? 'open' : '')}><Logo /><p className="side-label">Personal trainer</p><nav>{MENU.map(([t, p]) => <NavLink key={p} to={'/personal/' + p}>{t}</NavLink>)}</nav><div className="side-bottom">{a.org?.organization.type === 'PERSONAL_TRAINER' && a.roles.includes('OWNER') && <><Link to="/admin/dashboard">Gestão do meu negócio</Link><Link to="/professor/dashboard">Área de treinamento</Link></>}{a.isPlatformAdmin && <Link to="/painel">Trocar instituição / ambiente</Link>}<button onClick={() => { a.signOut().catch(() => {}); nav('/personal', { replace: true }); }}>Sair</button></div></aside><div className="shell-main"><header className="topbar"><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Menu">☰</button><span>{a.org.organization.name}</span><div className="top-right">{a.isPlatformAdmin && mine.length > 1 && <select aria-label="Unidade" value={current} onChange={e => a.setOrgId(e.target.value)}>{mine.map(o => <option key={o.id} value={o.organization.id}>{o.organization.name}</option>)}</select>}<span className="avatar">{a.user.name?.[0] || 'G'}</span></div></header><main className="content" key={current + page}>{page === 'dashboard' ? <PDashboard /> : page === 'alunos' ? <PStudents /> : page === 'treinos' ? <Workouts /> : page === 'carteira' ? <PCredential /> : <PFee />}</main></div></div>;
+    return <div className="shell"><aside className={'sidebar ' + (open ? 'open' : '')}><Logo /><p className="side-label">Personal trainer</p><nav>{MENU.map(([t, p]) => <NavLink key={p} to={'/personal/' + p}>{t}</NavLink>)}</nav><div className="side-bottom">{a.org?.organization.type === 'PERSONAL_TRAINER' && a.roles.includes('OWNER') && <><Link to="/admin/dashboard">Gestão do meu negócio</Link><Link to="/professor/dashboard">Área de treinamento</Link></>}{a.isPlatformAdmin && <Link to="/painel">Trocar instituição / ambiente</Link>}<button onClick={() => { a.signOut().catch(() => {}); nav('/login?perfil=personal', { replace: true }); }}>Sair</button></div></aside><div className="shell-main"><header className="topbar"><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Menu">☰</button><span>{a.org.organization.name}</span><div className="top-right">{a.isPlatformAdmin && mine.length > 1 && <select aria-label="Unidade" value={current} onChange={e => a.setOrgId(e.target.value)}>{mine.map(o => <option key={o.id} value={o.organization.id}>{o.organization.name}</option>)}</select>}<span className="avatar">{a.user.name?.[0] || 'G'}</span></div></header><main className="content" key={current + page}>{page === 'dashboard' ? <PDashboard /> : page === 'alunos' ? <PStudents /> : page === 'treinos' ? <Workouts /> : page === 'carteira' ? <PCredential /> : <PFee />}</main></div></div>;
 }
 
 /* ---------- Páginas ---------- */
@@ -118,4 +110,4 @@ function PFee() {
         <Panel title="Cobranças"><Pending text="Histórico de pagamentos e emissão de cobranças ainda não possuem rotas no backend." /></Panel></>;
 }
 
-export { PersonalLogin, PersonalShell };
+export { PersonalShell };

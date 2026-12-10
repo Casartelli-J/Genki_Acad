@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { login } from "./api.js";
 import { useAuth } from "./auth.jsx";
 import {
@@ -918,13 +918,16 @@ function PublicPage({ page }) {
   );
 }
 
-/* ---------- Login (sem alterações) ---------- */
+/* ---------- Login por perfil ---------- */
 
 function Login() {
   const a = useAuth(),
     nav = useNavigate(),
-    [tab, setTab] = useState("Equipe"),
-    [forgot, setForgot] = useState(false);
+    [params, setParams] = useSearchParams(),
+    [forgot, setForgot] = useState(false),
+    [submitting, setSubmitting] = useState(false);
+  const tabs = [["Equipe", "TEAM", "equipe"], ["Aluno", "STUDENT", "aluno"], ["Personal", "PERSONAL", "personal"]];
+  const selected = tabs.find(t => t[2] === params.get("perfil")) || tabs[0];
   if (a.user) return <Navigate to={a.destination} replace />;
   return (
     <main className="login">
@@ -944,23 +947,30 @@ function Login() {
           <h1>Entrar</h1>
           <p>Acesse sua conta para continuar.</p>
           <div className="tabs">
-            {["Equipe", "Aluno"].map((t) => (
+            {tabs.map(([label, profile, slug]) => (
               <button
-                className={tab === t ? "active" : ""}
-                key={t}
-                onClick={() => setTab(t)}
+                className={selected[1] === profile ? "active" : ""}
+                key={profile}
+                type="button"
+                aria-pressed={selected[1] === profile}
+                disabled={submitting}
+                onClick={() => { setParams({ perfil: slug }, { replace: true }); setForgot(false); }}
               >
-                {t}
+                {label}
               </button>
             ))}
           </div>
           <ErrorBox error={a.error} />
           <Form
+            key={selected[1]}
             label="Entrar"
             onSave={async (d) => {
-              await login(d.email, d.password);
-              const destination = await a.load();
-              nav(destination, { replace: true });
+              setSubmitting(true);
+              try {
+                await login(d.email, d.password, false, selected[1]);
+                const destination = await a.load();
+                nav(destination, { replace: true });
+              } finally { setSubmitting(false); }
             }}
           >
             <Field
@@ -989,14 +999,7 @@ function Login() {
               <Pending text="A recuperação de senha ainda não está disponível. Procure a recepção." />
             )}
           </Form>
-          <p className="login-note">
-            É aluno ou funcionário? Solicite seu acesso à sua academia.
-            O perfil é determinado pela API, não pela aba escolhida.
-          </p>
           <p className="login-note">Tem uma academia ou trabalha como personal independente? <Link to="/cadastro">Criar conta →</Link></p>
-          <p className="login-note">
-            <Link to="/personal">Sou personal trainer →</Link>
-          </p>
           <Link to="/">← Voltar ao site</Link>
         </div>
       </section>
