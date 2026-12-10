@@ -6,10 +6,16 @@ const menus = { admin: [['Dashboard', 'dashboard'], ['Gestão de alunos', 'aluno
 
 const spaces = { admin: ['OWNER', 'ADMIN'], professor: ['TRAINER'], aluno: ['STUDENT'], recepcao: ['RECEPTIONIST'] };
 
+// Deterministic landing page for accounts with more than one assigned role.
+const defaultSpace = roles => ['admin', 'recepcao', 'professor', 'aluno'].find(space => spaces[space].some(r => roles.includes(r)));
+
+const publicPaths = new Set(['/', '/modalidades', '/planos', '/sobre', '/login', '/personal']);
+const isPublicPath = pathname => publicPaths.has((pathname.replace(/\/+$/, '') || '/').toLowerCase());
+
 const statusName = { ACTIVE: 'Ativo', PAUSED: 'Pausado', INACTIVE: 'Inativo', INVITED: 'Convidado', DRAFT: 'Rascunho', PUBLISHED: 'Publicado', ARCHIVED: 'Arquivado' };
 
 const date = v => v ? new Date(v).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—';
 
 const person = r => r?.membership?.user || r?.user || {};
 
-export { roleName, menus, spaces, statusName, date, person };
+export { roleName, menus, spaces, defaultSpace, isPublicPath, statusName, date, person };

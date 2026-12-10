@@ -16,6 +16,7 @@ import { OrganizationsRepository } from './organizations.repository';
 
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
+import { isPlatformAdmin } from '../auth/platform-admin';
 
 @Injectable()
 export class OrganizationsService {
@@ -30,6 +31,9 @@ export class OrganizationsService {
     userId: string,
     dto: CreateOrganizationDto,
   ) {
+    if (!isPlatformAdmin(userId)) {
+      throw new ForbiddenException('Only platform administrators can create organizations');
+    }
     try {
       return await this.organizationsRepository.create(
         userId,

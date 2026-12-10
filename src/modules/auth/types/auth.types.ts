@@ -11,6 +11,7 @@ export interface AuthPrincipal {
     id: string;
     name: string;
     email: string;
+    isPlatformAdmin: boolean;
   };
 }
 

@@ -926,7 +926,7 @@ function Login() {
     nav = useNavigate(),
     [tab, setTab] = useState("Equipe"),
     [forgot, setForgot] = useState(false);
-  if (a.user) return <Navigate to="/painel" replace />;
+  if (a.user) return <Navigate to={a.destination} replace />;
   return (
     <main className="login">
       <aside>
@@ -959,9 +959,9 @@ function Login() {
           <Form
             label="Entrar"
             onSave={async (d) => {
-              await login(d.email, d.password, d.remember === "on");
-              await a.load();
-              nav("/painel");
+              await login(d.email, d.password);
+              const destination = await a.load();
+              nav(destination, { replace: true });
             }}
           >
             <Field
@@ -978,9 +978,6 @@ function Login() {
               autoComplete="current-password"
             />
             <div className="login-options">
-              <label>
-                <input type="checkbox" name="remember" /> Manter conectado
-              </label>
               <button
                 type="button"
                 className="text-button"

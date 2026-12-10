@@ -68,11 +68,13 @@ Preservadas as rotas existentes e acrescentado módulo `src/modules/gym/` (contr
 - Fichas publicadas são imutáveis; ajuste por nova versão. Adição/remoção de exercícios no rascunho e nova atribuição implementadas; edição direta dos parâmetros de exercício pode ser feita removendo e inserindo novamente. Não há encerramento de atribuição por botão nesta revisão.
 - Avaliação inicial: peso, altura, cintura, observações, IMC calculado. Medidas adicionais, agendamento específico de avaliação e encaminhamento pela recepção precisam ser complementados. A API permite reserva pela recepção, mas não existe uma tela dedicada para isso ainda.
 - Auditoria cobre escritas do módulo novo. Os endpoints legados ainda não possuem registro integral de todas as ações; não apresentar como auditoria completa. Consultas de acesso e auditoria mostram até 200 e 500 registros recentes, respectivamente; relatórios completos paginados são trabalho adicional.
-- A recuperação de senha por e-mail não foi implementada: depende de serviço de e-mail e tokens de recuperação. Alteração de senha autenticada implementada com revogação de sessões. A área personal adicional já existente não faz parte das 25 páginas e permanece com carteira profissional, taxas/cobranças e envio de documentos parciais; não inventei regras comerciais ou regulatórias. O modo de demonstração antigo é apenas para desenvolvimento e não cobre novas rotas.
+- A recuperação de senha por e-mail não foi implementada: depende de serviço de e-mail e tokens de recuperação. Alteração de senha autenticada implementada com revogação de sessões. A área personal adicional já existente não faz parte das 25 páginas e permanece com carteira profissional, taxas/cobranças e envio de documentos parciais; não inventei regras comerciais ou regulatórias. O modo de demonstração local e a prévia de recepção foram removidos na revisão de sessão.
 - O modelo de permissões usa cargos (OWNER mantém controle de cargos elevados), não permissões personalizadas por usuário. Dados de saúde devem passar por revisão de LGPD e segurança antes de uso real.
 - Sem deploy, sem alteração do ZIP original, sem dados pessoais fictícios gravados no banco. Não copie `.env` ou arquivos gerados para GitHub. A chave JWT deve ser gerada localmente.
 
-## Validação realizada
+## Validação da revisão full stack anterior
+
+Para a validação incremental de sessão e navegação, consulte `ALTERACOES_SESSAO.md`.
 
 - Geração do Prisma Client a partir do schema atualizado: sucesso (geração via CLI/WASM; engine nativo Linux indisponível).
 - TypeScript: `tsc --noEmit --incremental false` sem erros.
