@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { HealthController } from './health.controller';
 
 import { PrismaModule } from './database/prisma.module';
 
@@ -14,6 +15,7 @@ import { WorkoutsModule } from './modules/workouts/workouts.module';
 import { GymModule } from "./modules/gym/gym.module";
 
 @Module({
+  controllers: [HealthController],
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
