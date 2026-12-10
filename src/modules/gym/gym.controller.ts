@@ -20,12 +20,6 @@ type Payload = Record<string, unknown>;
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class GymController {
   constructor(private readonly gym: GymService) {}
-  @Get("personal/me") myPersonal(@CurrentTenant() t: TenantContext) { return this.gym.myPersonal(t); }
-  @Get("personals") personals(@CurrentTenant() t: TenantContext) { return this.gym.personals(t); }
-  @Post("personals") registerPersonal(@CurrentTenant() t: TenantContext, @Body() b: Payload) { return this.gym.registerPersonal(t,b); }
-  @Patch("personals/:id/credential") personalCredential(@CurrentTenant() t: TenantContext,@Param("id") id: string,@Body() b: Payload) { return this.gym.updatePersonalCredential(t,id,b); }
-  @Post("personals/:id/charge") personalCharge(@CurrentTenant() t: TenantContext,@Param("id") id: string) { return this.gym.chargePersonal(t,id); }
-  @Post("personal-charges/:id/pay") personalPay(@CurrentTenant() t: TenantContext,@Param("id") id: string) { return this.gym.payPersonal(t,id); }
   @Post("students") registerStudent(
     @CurrentTenant() t: TenantContext,
     @Body() b: Payload,

@@ -43,7 +43,7 @@ export class TrainersController {
   // MY PROFILE
 
   @Get('me')
-  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
+  @Roles(Role.TRAINER)
   async findMe(
     @CurrentTenant() tenant: TenantContext,
   ) {
@@ -55,7 +55,7 @@ export class TrainersController {
   // MY STUDENTS
 
   @Get('me/students')
-  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
+  @Roles(Role.TRAINER)
   async findMyStudents(
     @CurrentTenant() tenant: TenantContext,
   ) {
@@ -71,7 +71,6 @@ export class TrainersController {
     Role.OWNER,
     Role.ADMIN,
     Role.TRAINER,
-    Role.PERSONAL_TRAINER,
   )
   async findOne(
     @CurrentTenant() tenant: TenantContext,
@@ -92,7 +91,6 @@ export class TrainersController {
     Role.OWNER,
     Role.ADMIN,
     Role.TRAINER,
-    Role.PERSONAL_TRAINER,
   )
   async findStudents(
     @CurrentTenant() tenant: TenantContext,

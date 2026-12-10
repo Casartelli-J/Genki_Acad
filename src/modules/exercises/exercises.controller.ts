@@ -38,7 +38,7 @@ export class ExercisesController {
   // CREATE
 
   @Post()
-  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
+  @Roles(Role.TRAINER)
   async create(
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: CreateExerciseDto,
@@ -52,7 +52,7 @@ export class ExercisesController {
   // FIND ALL
 
   @Get()
-  @Roles(Role.OWNER, Role.ADMIN, Role.TRAINER, Role.PERSONAL_TRAINER)
+  @Roles(Role.OWNER, Role.ADMIN, Role.TRAINER)
   async findAll(
     @CurrentTenant() tenant: TenantContext,
   ) {
@@ -62,7 +62,7 @@ export class ExercisesController {
   // FIND ONE
 
   @Get(':id')
-  @Roles(Role.OWNER, Role.ADMIN, Role.TRAINER, Role.PERSONAL_TRAINER)
+  @Roles(Role.OWNER, Role.ADMIN, Role.TRAINER)
   async findOne(
     @CurrentTenant() tenant: TenantContext,
 
@@ -78,7 +78,7 @@ export class ExercisesController {
   // UPDATE
 
   @Patch(':id')
-  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
+  @Roles(Role.TRAINER)
   async update(
     @CurrentTenant() tenant: TenantContext,
 
@@ -97,7 +97,7 @@ export class ExercisesController {
   // UPDATE STATUS
 
   @Patch(':id/status')
-  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
+  @Roles(Role.TRAINER)
   async updateStatus(
     @CurrentTenant() tenant: TenantContext,
 

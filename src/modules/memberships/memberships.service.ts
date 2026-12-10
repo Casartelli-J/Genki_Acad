@@ -216,10 +216,6 @@ export class MembershipsService {
         );
       }
 
-      if (membership.roles.some(({ role }) => role === Role.PERSONAL_TRAINER)) {
-        throw new ForbiddenException("Personal role must remain exclusive");
-      }
-
       await this.membershipsRepository.addRole(
         actor.organizationId,
         membershipId,
