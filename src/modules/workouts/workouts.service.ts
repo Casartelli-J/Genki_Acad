@@ -213,7 +213,7 @@ export class WorkoutsService {
   private ensureTrainer(
     tenant: TenantContext,
   ): void {
-    if (!tenant.roles.includes(Role.TRAINER)) {
+    if (!(tenant.roles.includes(Role.TRAINER) || tenant.roles.includes(Role.PERSONAL_TRAINER))) {
       throw new ForbiddenException(
         'Trainer role required',
       );

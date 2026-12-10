@@ -41,7 +41,7 @@ export class StudentsController {
   // LIST STUDENTS
 
   @Get()
-  @Roles(Role.OWNER, Role.ADMIN, Role.RECEPTIONIST, Role.TRAINER)
+  @Roles(Role.OWNER, Role.ADMIN, Role.RECEPTIONIST, Role.TRAINER, Role.PERSONAL_TRAINER)
   async findAll(
     @CurrentTenant() tenant: TenantContext,
   ) {
@@ -66,6 +66,7 @@ export class StudentsController {
     Role.ADMIN,
     Role.RECEPTIONIST,
     Role.TRAINER,
+    Role.PERSONAL_TRAINER,
     Role.STUDENT,
   )
   async findOne(
@@ -118,6 +119,7 @@ export class StudentsController {
     Role.ADMIN,
     Role.RECEPTIONIST,
     Role.TRAINER,
+    Role.PERSONAL_TRAINER,
     Role.STUDENT,
   )
   async findTrainers(

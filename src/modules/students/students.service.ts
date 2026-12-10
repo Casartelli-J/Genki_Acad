@@ -43,6 +43,7 @@ export class StudentsService {
       Role.ADMIN,
       Role.RECEPTIONIST,
       Role.TRAINER,
+    Role.PERSONAL_TRAINER,
     );
 
     return this.studentsRepository.findAll(
@@ -228,7 +229,7 @@ export class StudentsService {
     dto: AssignTrainerDto,
   ) {
     return this.write(tenant, async (actor, tx) => {
-      this.ensureManager(actor);
+      this.ensureRole(actor, Role.OWNER, Role.ADMIN, Role.RECEPTIONIST);
 
       await this.requireStudent(
         {
@@ -270,7 +271,7 @@ export class StudentsService {
     trainerMembershipId: string,
   ): Promise<void> {
     await this.write(tenant, async (actor, tx) => {
-      this.ensureManager(actor);
+      this.ensureRole(actor, Role.OWNER, Role.ADMIN, Role.RECEPTIONIST);
 
       await this.requireStudent(
         {
@@ -352,7 +353,7 @@ export class StudentsService {
     const conditions:
       Prisma.StudentEnrollmentWhereInput[] = [];
 
-    if (tenant.roles.includes(Role.TRAINER)) {
+    if ((tenant.roles.includes(Role.TRAINER) || tenant.roles.includes(Role.PERSONAL_TRAINER))) {
       conditions.push({
         membership: this.activeStudentMembership(),
 

@@ -5,20 +5,9 @@ import { useAuth } from './auth.jsx';
 import { date, person } from './config.js';
 import { Logo, Title, Panel, ErrorBox, Pending, Status, useData, DataState } from './components.jsx';
 import { Workouts } from './workouts.jsx';
+import { Assessments, Assignments } from './gym.jsx';
 
-/* ---------- Taxa por quantidade de alunos (valores provisórios, a rever) ---------- */
-// Conta apenas alunos ATIVOS vinculados ao personal. A cobrança oficial deve vir do backend.
-const FEE_TIERS = [
-    { min: 1, max: 5, price: 165 },
-    { min: 6, max: 10, price: 250 },
-    { min: 11, max: 15, price: 375 },
-    { min: 16, max: Infinity, price: 500 },
-];
-const tierFor = n => FEE_TIERS.find(t => n >= t.min && n <= t.max) || null;
-const tierLabel = t => t.max === Infinity ? `Acima de ${t.min - 1} alunos` : t.min === 1 ? `Até ${t.max} alunos` : `${t.min} a ${t.max} alunos`;
 const money = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
 /* ---------- Carteira (cadastrada e validada pela administração) ---------- */
 const CRED = { APPROVED: ['Aprovada', 'ACTIVE'], PENDING: ['Em análise', 'PAUSED'], EXPIRED: ['Vencida', 'INACTIVE'], REJECTED: ['Reprovada', 'INACTIVE'] };
 function credState(c) {
@@ -45,11 +34,11 @@ function useOptional(path) {
 
 /* ---------- Estrutura da área ---------- */
 
-const MENU = [['Dashboard', 'dashboard'], ['Meus alunos', 'alunos'], ['Fichas de treinamento', 'treinos'], ['Minha carteira', 'carteira'], ['Taxa e cobrança', 'taxa']];
+const MENU = [['Dashboard', 'dashboard'], ['Meus alunos', 'alunos'], ['Fichas de treinamento', 'treinos'], ['Minha carteira', 'carteira'], ['Taxa e cobrança', 'taxa'], ['Avaliações físicas', 'avaliacoes'], ['Histórico de treinos', 'historico'], ['Minha senha', 'senha']];
 
 function PersonalShell() {
     const a = useAuth(), nav = useNavigate(), loc = useLocation(), { page = 'dashboard' } = useParams(), [open, setOpen] = useState(false);
-    const mine = a.orgs.filter(o => o.organization.status === 'ACTIVE' && o.roles.some(r => r.role === 'TRAINER'));
+    const mine = a.orgs.filter(o => o.organization.status === 'ACTIVE' && o.roles.some(r => r.role === 'PERSONAL_TRAINER'));
     const current = a.org?.organization.id;
     useEffect(() => setOpen(false), [loc.pathname]);
     if (!a.user) return <Navigate to="/login?perfil=personal" replace />;
@@ -61,35 +50,12 @@ function PersonalShell() {
 /* ---------- Páginas ---------- */
 
 function useMyStudents() {
-    const a = useAuth(), s = useData(a.prefix + '/trainers/me/students');
-    const rows = Array.isArray(s.data) ? s.data : [], active = rows.filter(x => x.status === 'ACTIVE').length;
-    return { s, rows, active, tier: tierFor(active) };
+    const a=useAuth(), s=useData(a.prefix+'/trainers/me/students'), summary=useData(a.prefix+'/gym/personal/me');
+    return {s,summary,rows:s.data||[]};
 }
-
-function PDashboard() {
-    const a = useAuth(), { s, rows, active, tier } = useMyStudents(), c = useOptional(a.prefix + '/trainers/me/credential'), cs = credState(c.data);
-    const next = FEE_TIERS.find(t => t.min > active);
-    const cards = [
-        ['Alunos ativos', s.data ? active : '—'],
-        ['Faixa atual', s.data ? (tier ? tierLabel(tier) : 'Sem alunos') : '—'],
-        ['Taxa mensal', s.data ? money(tier ? tier.price : 0) : '—'],
-        ['Carteira', c.loading ? '—' : cs.label],
-    ];
-    return <><Title title={`Olá, ${a.user.name?.split(' ')[0] || 'Genki'}`} jp="今日" sub="Seu resumo como personal" />
-        <ErrorBox error={s.error || c.error} />
-        <div className="metrics">{cards.map(([t, v]) => <div key={t}><p>{t}</p><strong>{v}</strong><small>{v === '—' ? 'Dados indisponíveis' : t === 'Taxa mensal' ? 'Valor provisório' : 'Dados da API'}</small></div>)}</div>
-        <div className="dashboard-grid">
-            <Panel title="Alunos acompanhados"><DataState state={s}>{r => <>{r?.slice(0, 5).map(x => <p className="line" key={x.id}>{person(x).name}<Status v={x.status} /></p>)}{!r?.length && <p>Nenhum aluno vinculado.</p>}{r?.length > 5 && <p className="muted">e mais {r.length - 5}…</p>}<p><Link to="/personal/alunos">Ver todos →</Link></p></>}</DataState></Panel>
-            <Panel title="Faixa de cobrança">{!s.data ? <p className="muted">Carregando…</p> : active === 0 ? <p>Sem alunos ativos: nenhuma taxa no momento.</p> : <><p className="line">Faixa <span>{tierLabel(tier)}</span></p><p className="line">Taxa mensal <span>{money(tier.price)}</span></p>{next ? <p className="muted">Com mais {plural(next.min - active, 'aluno', 'alunos')} a taxa passa para {money(next.price)} ({tierLabel(next)}).</p> : <p className="muted">Você está na última faixa.</p>}</>}<p><Link to="/personal/taxa">Ver tabela de faixas →</Link></p></Panel>
-            <Panel title="Minha carteira">{c.loading ? <p className="muted">Carregando…</p> : <><p className="line">Situação <CredBadge s={cs} /></p><p className="line">Apto a dar aulas <span>{cs.apt ? 'Sim' : 'Não'}</span></p>{!cs.apt && <p className="muted">Procure a administração para regularizar a carteira.</p>}</>}<p><Link to="/personal/carteira">Ver detalhes →</Link></p></Panel>
-            <Panel title="Aulas de hoje"><p className="muted">Agenda ainda não integrada.</p></Panel>
-        </div></>;
-}
-
-function PStudents() {
-    const { s, rows, active, tier } = useMyStudents();
-    return <><Title title="Meus alunos" jp="生徒" sub="Alunos vinculados a você" />
-        <DataState state={s}>{() => <><div className="table-wrap"><table><thead><tr><th>Aluno</th><th>E-mail</th><th>Situação</th><th>Ingresso</th><th>Objetivo</th></tr></thead><tbody>{rows.map(r => <tr key={r.id}><td><div className="person"><span className="avatar">{person(r).name?.[0]}</span>{person(r).name}</div></td><td>{person(r).email}</td><td><Status v={r.status} /></td><td>{date(r.enrolledAt)}</td><td>{r.objective || '—'}</td></tr>)}</tbody></table></div>{!rows.length && <p className="empty">Nenhum aluno vinculado.</p>}<p className="muted">{plural(rows.length, 'aluno', 'alunos')} · {plural(active, 'ativo', 'ativos')}{tier ? ` · taxa atual ${money(tier.price)}` : ''}</p></>}</DataState></>;
+function PDashboard(){
+ const a=useAuth(), {s,summary}=useMyStudents();
+ return <><Title title={`Olá, ${a.user.name}`} jp="今日" sub="Seu resumo como personal"/><DataState state={summary}>{r=><div className="metrics">{[['Alunos ativos',r.activeStudents],['Taxa mensal',money(r.amountCents/100)],['Carteira',credState(r.personalCredential).label]].map(([k,v])=><div key={k}><p>{k}</p><strong>{v}</strong></div>)}</div>}</DataState><Panel title="Alunos acompanhados"><DataState state={s}>{rows=>rows.length?rows.map(x=><p className="line" key={x.id}>{person(x).name}<Status v={x.status}/></p>):<p>Nenhum aluno vinculado.</p>}</DataState></Panel></>;
 }
 
 function PCredential() {
@@ -111,3 +77,8 @@ function PFee() {
 }
 
 export { PersonalShell };
+function PStudents(){const {s}=useMyStudents();return <><Title title="Meus alunos" jp="生徒"/><DataState state={s}>{rows=><div className="table-wrap"><table><thead><tr><th>Aluno</th><th>E-mail</th><th>Situação</th><th>Objetivo</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{person(r).name}</td><td>{person(r).email}</td><td><Status v={r.status}/></td><td>{r.objective||'—'}</td></tr>)}</tbody></table>{!rows.length&&<p>Nenhum aluno vinculado.</p>}</div>}</DataState></>}
+function PCredential(){const a=useAuth(), s=useData(a.prefix+'/gym/personal/me');return <><Title title="Minha carteira" jp="資格"/><DataState state={s}>{r=>{const c=r.personalCredential;return <Panel title="Carteira profissional"><p className="line">Número <span>{c?.number||'—'}</span></p><p className="line">Conselho <span>{c?.issuer||'—'}</span></p><p className="line">Validade <span>{date(c?.validUntil)}</span></p><p className="line">Situação <CredBadge s={credState(c)}/></p><p>Cadastro e validação realizados pela administração.</p></Panel>}}</DataState></>}
+function PFee(){const a=useAuth(),s=useData(a.prefix+'/gym/personal/me');return <><Title title="Taxa e cobrança" jp="料金"/><DataState state={s}>{r=><><Panel title="Taxa atual"><p>{r.activeStudents} alunos ativos · {money(r.amountCents/100)} por mês</p><p>Valor calculado pela API. Cobranças emitidas preservam o valor do mês.</p></Panel><Panel title="Histórico de cobranças">{r.personalCharges.map(c=><p className="line" key={c.id}>{c.month} · {money(c.amountCents/100)}<span>{c.paidAt?'Pago':'Pendente'}</span></p>)}{!r.personalCharges.length&&<p>Nenhuma cobrança emitida.</p>}</Panel></>}</DataState></>}
+function PPassword(){const a=useAuth();return <Panel title="Alterar senha"><Form onSave={async d=>{await api(a.prefix+'/gym/password','POST',d); await a.signOut().catch(()=>{});}}><Field name="currentPassword" label="Senha atual" type="password"/><Field name="newPassword" label="Nova senha" type="password" minLength={15} maxLength={128}/></Form></Panel>}
+export { PersonalLogin, PersonalShell };
