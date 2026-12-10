@@ -985,18 +985,7 @@ td button {
 }
 
 
-.preview-nav {
-    display: none
-}
-
 @media(max-width:650px) {
-    .preview-nav {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-bottom: 20px
-    }
-
     .top-right button {
         font-size: 11px;
         padding: 6px;

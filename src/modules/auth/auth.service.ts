@@ -10,6 +10,7 @@ import * as argon2 from 'argon2';
 import { UsersService } from '../users/users.service';
 import { AuthRepository } from './auth.repository';
 import { LoginDto } from './dto/login.dto';
+import { isPlatformAdmin } from './platform-admin';
 
 import type {
   AccessTokenPayload,
@@ -110,6 +111,24 @@ export class AuthService {
     );
   }
 
+  // Logout accepts a correctly signed, expired access token only to revoke its
+  // own session. It never authenticates a request or issues new credentials.
+  async revokeAccessToken(token: string): Promise<void> {
+    let payload: AccessTokenPayload;
+    try {
+      payload = await this.jwtService.verifyAsync<AccessTokenPayload>(token, {
+        ignoreExpiration: true,
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid access token');
+    }
+    if (payload?.kind !== 'access' || typeof payload.sub !== 'string' ||
+        typeof payload.sid !== 'string') {
+      throw new UnauthorizedException('Invalid access token');
+    }
+    await this.logout(payload.sid, payload.sub);
+  }
+
   // ACCESS TOKEN VALIDATION
 
   async authenticateAccessToken(
@@ -152,7 +171,10 @@ export class AuthService {
 
     return {
       sessionId: session.id,
-      user: session.user,
+      user: {
+        ...session.user,
+        isPlatformAdmin: isPlatformAdmin(session.user.id),
+      },
     };
   }
 
