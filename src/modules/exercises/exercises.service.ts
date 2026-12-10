@@ -76,6 +76,7 @@ export class ExercisesService {
     dto: UpdateExerciseDto,
   ) {
     return this.write(tenant, async (actor, tx) => {
+      if (!actor.roles.includes(Role.TRAINER)) throw new ForbiddenException("Catálogo compartilhado: edição exclusiva do professor");
       if (
         !Object.values(dto).some(
           (value) => value !== undefined,
@@ -109,6 +110,7 @@ export class ExercisesService {
     isActive: boolean,
   ) {
     return this.write(tenant, async (actor, tx) => {
+      if (!actor.roles.includes(Role.TRAINER)) throw new ForbiddenException("Catálogo compartilhado: edição exclusiva do professor");
       await this.requireExercise(
         actor.organizationId,
         exerciseId,
@@ -129,7 +131,7 @@ export class ExercisesService {
   private ensureTrainer(
     tenant: TenantContext,
   ): void {
-    if (!tenant.roles.includes(Role.TRAINER)) {
+    if (!(tenant.roles.includes(Role.TRAINER) || tenant.roles.includes(Role.PERSONAL_TRAINER))) {
       throw new ForbiddenException(
         'Trainer role required',
       );
@@ -143,6 +145,7 @@ export class ExercisesService {
       Role.OWNER,
       Role.ADMIN,
       Role.TRAINER,
+    Role.PERSONAL_TRAINER,
     ];
 
     const hasPermission = allowedRoles.some(

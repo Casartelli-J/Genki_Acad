@@ -111,7 +111,7 @@ export class TrainersService {
   private ensureTrainer(
     tenant: TenantContext,
   ): void {
-    if (!tenant.roles.includes(Role.TRAINER)) {
+    if (!(tenant.roles.includes(Role.TRAINER) || tenant.roles.includes(Role.PERSONAL_TRAINER))) {
       throw new ForbiddenException(
         'Trainer role required',
       );
@@ -127,7 +127,7 @@ export class TrainersService {
     }
 
     const isOwnMembership =
-      tenant.roles.includes(Role.TRAINER) &&
+      (tenant.roles.includes(Role.TRAINER) || tenant.roles.includes(Role.PERSONAL_TRAINER)) &&
       tenant.membershipId === trainerMembershipId;
 
     if (!isOwnMembership) {

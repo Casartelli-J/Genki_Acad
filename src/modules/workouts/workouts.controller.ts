@@ -40,7 +40,7 @@ export class WorkoutsController {
   // CREATE WORKOUT
 
   @Post()
-  @Roles(Role.TRAINER)
+  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
   async create(
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: CreateWorkoutDto,
@@ -54,7 +54,7 @@ export class WorkoutsController {
   // FIND ALL
 
   @Get()
-  @Roles(Role.TRAINER)
+  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
   async findAll(
     @CurrentTenant() tenant: TenantContext,
   ) {
@@ -64,7 +64,7 @@ export class WorkoutsController {
   // FIND ONE
 
   @Get(':id')
-  @Roles(Role.TRAINER)
+  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
   async findOne(
     @CurrentTenant() tenant: TenantContext,
 
@@ -80,7 +80,7 @@ export class WorkoutsController {
   // CREATE NEW VERSION
 
   @Post(':id/versions')
-  @Roles(Role.TRAINER)
+  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
   async createVersion(
     @CurrentTenant() tenant: TenantContext,
 
@@ -96,7 +96,7 @@ export class WorkoutsController {
   // UPDATE WORKOUT VERSION
 
   @Patch(':id/versions/:versionId')
-  @Roles(Role.TRAINER)
+  @Roles(Role.TRAINER, Role.PERSONAL_TRAINER)
   async updateVersion(
     @CurrentTenant() tenant: TenantContext,
 
