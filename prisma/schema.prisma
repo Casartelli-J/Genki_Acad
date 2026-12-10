@@ -33,6 +33,7 @@ enum Role {
   TRAINER
   STUDENT
   RECEPTIONIST
+  PERSONAL_TRAINER
 }
 
 enum EnrollmentStatus {
@@ -181,6 +182,8 @@ model Membership {
   classes GymClass[]
   assessments PhysicalAssessment[]
   auditEvents AuditEvent[]
+  personalCredential PersonalCredential?
+  personalCharges PersonalCharge[]
 
   @@unique([userId, organizationId])
   @@unique([organizationId, id])
@@ -585,4 +588,30 @@ model AuditEvent {
   organization Organization @relation(fields: [organizationId], references: [id])
   actor Membership @relation(fields: [organizationId, actorId], references: [organizationId, id])
   @@index([organizationId, occurredAt])
+}
+
+model PersonalCredential {
+  membershipId String @id @db.Uuid
+  organizationId String @db.Uuid
+  number String
+  issuer String
+  validUntil DateTime @db.Date
+  status String @default("PENDING")
+  phone String?
+  startedAt DateTime @default(now()) @db.Timestamptz(3)
+  membership Membership @relation(fields: [organizationId, membershipId], references: [organizationId, id])
+  @@unique([organizationId, number])
+  @@unique([organizationId, membershipId])
+}
+model PersonalCharge {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  membershipId String @db.Uuid
+  month String
+  activeStudents Int
+  amountCents Int
+  paidAt DateTime? @db.Timestamptz(3)
+  membership Membership @relation(fields: [organizationId, membershipId], references: [organizationId, id])
+  @@unique([membershipId, month])
+  @@index([organizationId, month])
 }

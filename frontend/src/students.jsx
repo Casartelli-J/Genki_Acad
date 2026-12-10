@@ -1,3 +1,4 @@
+import {PersonalAdmin} from "./personal-admin.jsx";
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Contracts, Access, Assessments, Assignments } from "./gym.jsx";
@@ -458,7 +459,7 @@ function StudentDetail({ id, space }) {
                         name="trainerMembershipId"
                         options={(trainers.data || []).map((t) => [
                           t.id,
-                          t.user.name,
+                          t.user.name + (t.roles?.some(x=>x.role==='PERSONAL_TRAINER') ? " (Personal)" : ""),
                         ])}
                       />
                     </>
@@ -514,6 +515,7 @@ function Members() {
                       <td>
                         {a.roles.includes("OWNER") &&
                           r.status === "ACTIVE" &&
+                          !r.roles.some(x => x.role === "PERSONAL_TRAINER") &&
                           ["ADMIN", "TRAINER", "RECEPTIONIST", "STUDENT"].some(
                             (role) => !r.roles.some((x) => x.role === role),
                           ) && (
@@ -554,6 +556,7 @@ function Members() {
           </div>
         )}
       </DataState>
+      <PersonalAdmin onChange={s.reload} />
       {open && <InviteModal close={() => setOpen(false)} reload={s.reload} />}
       {selected && (
         <Modal title="Adicionar cargo" close={() => setSelected(null)}>
